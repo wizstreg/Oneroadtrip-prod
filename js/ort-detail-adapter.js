@@ -480,6 +480,8 @@
       if (window.state._originalVariants) data.variants = window.state._originalVariants;
       if (window.state._originalRegions) data.regions = window.state._originalRegions;
       if (window.state._originalNearbyItins) data.nearby_itins = window.state._originalNearbyItins;
+      // gabarit impose (T3/T10/T20/T30), valable pour tous les itineraires
+      if (window.state._originalTemplate) data.template = window.state._originalTemplate;
       if (window.state._originalMergeSuggestions) data.merge_suggestions = window.state._originalMergeSuggestions;
       if (window.state._originalNotes) data.notes = window.state._originalNotes;
       if (window.state._originalSpecialties) data.specialties = window.state._originalSpecialties;

@@ -1111,7 +1111,7 @@ Le champ \`climate\` (top-level) doit contenir 2-3 phrases dans la langue cible 
 - Compter les caractères et signaler chaque dépassement avec le nombre réel constaté.
 
 **17. meta.themes / meta.audience hors liste fermée**
-- **meta.themes** : exactement 2 valeurs, prises mot pour mot dans cette liste : "Montagne", "Mer & Côtes", "Ville & Histoire", "Nature", "Culture", "Gastronomie & Vin", "Aventure & Outdoor", "Route & Exploration", "Insolite & Hors sentiers battus", "Faune & Vie sauvage", "Spiritualité & Religion", "Bien-être & Détente". Signaler toute valeur inventée, traduite, ou hors liste, et tout compte différent de 2.
+- **meta.themes** : exactement 2 valeurs, prises mot pour mot dans cette liste : "Montagne", "Mer & Côtes", "Ville & Histoire", "Nature", "Culture", "Gastronomie & Vin", "Aventure & Outdoor", "Route & Exploration", "Insolite & Hors sentiers battus", "Faune & Vie sauvage", "Spiritualité & Religion", "Bien-être & Détente". Signaler toute valeur inventée, traduite, ou hors liste, et tout compte différent de 2. Seule exception : le label "Spéciaux", ajouté en 3e valeur quand le road trip suit un film, une série, un jeu vidéo, un livre ou un événement (GTA 6, L'Odyssée, marchés de Noël...). Il n'est pas hors liste. Signaler son absence sur un road trip de ce type.
 - **meta.audience** : 2 à 4 valeurs prises dans : "couples", "solo", "familles", "seniors", "culture", "nature", "histoire", "aventure", "gastronomie". Signaler toute valeur hors liste.
 
 **18. notes — champ visible pollué**
@@ -1463,7 +1463,7 @@ JSON skeleton (every field mandatory):
 - **estimated_days_base** = round(SUM(suggested_days) + transport_days). N must appear identically in: title, subtitle, h1_title, intro_paragraph, seo_hook, seo_keywords line, segments[last].to_day, variants[0].to_day, variants[0].label "Var Nj". ⚠️ NOT in days_plan[last].day — that field is a sequential step index (1,2,3...COUNT_DAYS), unrelated to N. COUNT_DAYS can be > N.
 - **segments[last].to_day** = the step index of the last days_plan entry (= COUNT_DAYS, e.g. 15 for a trip with 15 mapped places). This is NOT N. It equals days_plan[last].day. The range in segments maps step indices, not calendar days.
 - **best_months**: lowercase in "${targetLang}".
-- **meta.themes** = ALWAYS FRENCH, EXACTLY 2 from: "Montagne", "Mer & Côtes", "Ville & Histoire", "Nature", "Culture", "Gastronomie & Vin", "Aventure & Outdoor", "Route & Exploration", "Insolite & Hors sentiers battus", "Faune & Vie sauvage", "Spiritualité & Religion", "Bien-être & Détente". No invention, no translation.
+- **meta.themes** = ALWAYS FRENCH, EXACTLY 2 from: "Montagne", "Mer & Côtes", "Ville & Histoire", "Nature", "Culture", "Gastronomie & Vin", "Aventure & Outdoor", "Route & Exploration", "Insolite & Hors sentiers battus", "Faune & Vie sauvage", "Spiritualité & Religion", "Bien-être & Détente". No invention, no translation. If the trip follows a film, a series, a video game, a book or an event (e.g. GTA 6, The Odyssey, Christmas markets), add "Spéciaux" as a 3rd value, written exactly like this.
 - **meta.audience** = ALWAYS FRENCH, 2-4 from: "couples", "solo", "familles", "seniors", "culture", "nature", "histoire", "aventure", "gastronomie".
 - **variants[0].label** = STRICTLY "Var Nj" where N = estimated_days_base. No "complète", no "(Xj effectifs)".
 - **rating** = always 0.
@@ -1713,7 +1713,7 @@ CHECK each of the 9 emplacements before output. If even ONE differs, REWRITE.
 - [ ] **PLACE_ID FORMAT:** every night.place_id = a real municipality slug OR a named natural/archaeological site slug (waterfall, cave, pass, lake, ruin) with its own coords. No "-centre", "-vieille-ville", "-airport", "-trek", "-ski", "-stop", "-return", "-day2", no city districts (except kind (c) in a city visit), no stations. If it's neither a real place nor a named site on the map, don't invent it.
 - [ ] suggested_days realistic decimals.
 - [ ] **TIME = CONTENT GATE:** every entry with suggested_days ≥ 0.5 has content + drive between 70% and 130% of suggested_days × 420 min; total content ≥ 240 min × N; no logistic entry above 0.1; every title city or capital ≥ 300 min of named visits per day; must-sees present or justified; no closed site kept as a visit.
-- [ ] meta.themes = 2 French values verbatim. meta.audience = French.
+- [ ] meta.themes = 2 French values verbatim, plus "Spéciaux" as a 3rd value if the trip follows a film, series, video game, book or event. meta.audience = French.
 - [ ] **climate FILLED**: 2-3 sentences in "fr", best period (months + °C), what to avoid, actionable. Not empty, not "agréable toute l'année", not in another language.
 - [ ] Every text: hook + facts + practical. No encyclopedia opener. No "Vous entrez/découvrez".
 - [ ] **POI NAME (Rule A+):** every visit/activity text names its POI explicitly within the first two sentences. A text without a named place = INVALID.
@@ -4130,6 +4130,7 @@ ${itin.days_plan.filter(d => d.day >= seg.from_day && d.day <= seg.to_day).map(d
 **meta.themes** = ALWAYS IN FRENCH, EXACTLY 2 from:
 "Montagne", "Mer & Côtes", "Ville & Histoire", "Nature", "Culture", "Gastronomie & Vin", "Aventure & Outdoor", "Route & Exploration", "Insolite & Hors sentiers battus", "Faune & Vie sauvage", "Spiritualité & Religion", "Bien-être & Détente"
 ⚠️ Use ONLY these values verbatim. No invention, no translation.
+If the trip follows a film, a series, a video game, a book or an event (e.g. GTA 6, The Odyssey, Christmas markets), add "Spéciaux" as a 3rd value, written exactly like this. Keep it if it is already there.
 
 **meta.audience** = ALWAYS IN FRENCH. 2-4 from: "couples", "solo", "familles", "seniors", "culture", "nature", "histoire", "aventure", "gastronomie"
 
@@ -4269,7 +4270,7 @@ If you can't pass all 5, the text is REJECTED.
 ✅ SEO LENGTHS: title ≤ 60 chars (count: [N]) / seo_hook 120-155 chars (count: [N]) / subtitle 80-120 chars (count: [N]). Any out of range → REWRITE before output.
 ✅ DURATION CONSISTENCY: write SUM = X.X, round(SUM+transport) = N, then verify N appears identically in: title, subtitle, estimated_days_base, h1_title, intro_paragraph, seo_hook, seo_keyword line, segments[last].to_day, variants[0].to_day & label "Var Nj". NOT in days_plan[last].day (step index, can be > N). ANY of the 9 emplacements mismatch → REWRITE.
 ✅ suggested_days = realistic decimals per stop
-✅ meta.themes = 2 values from French list (verbatim)
+✅ meta.themes = 2 values from French list (verbatim), + "Spéciaux" as 3rd value if film/series/game/book/event trip
 ✅ meta.audience = French values, 2-4
 ✅ climate = 2-3 sentences in "${lang}", months + °C, what to avoid, actionable (create if missing)
 ✅ BLOG STYLE: every text has hook + facts + practical. No encyclopedia openings. No "vous entrez/découvrez/voici". Opening patterns distributed (no single >30%, "Vous+verb" ~30% — transitions and practical tips only). At least 3 signature moves planted, each understood on its own.

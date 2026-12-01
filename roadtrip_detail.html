@@ -6571,6 +6571,8 @@ async function initFromItin(it){
   state._originalVariants = it.variants || null;
   state._originalRegions = it.regions || null;
   state._originalNearbyItins = it.nearby_itins || null;
+  // Gabarit impose (T3/T10/T20/T30), valable pour tous les itineraires : a garder au save
+  state._originalTemplate = (it.template !== undefined && it.template !== null && String(it.template).trim() !== '') ? it.template : null;
   state._originalMergeSuggestions = it.merge_suggestions || null;
   state._originalNotes = it.notes || null;
   state._originalSpecialties = it.specialties || null;
@@ -10947,6 +10949,7 @@ window.initSaveSourceButton = function(){
     if (state._originalVariants) itinToSave.variants = state._originalVariants;
     if (state._originalRegions) itinToSave.regions = state._originalRegions;
     if (state._originalNearbyItins) itinToSave.nearby_itins = state._originalNearbyItins;
+    if (state._originalTemplate) itinToSave.template = state._originalTemplate;
     if (state._originalMergeSuggestions) itinToSave.merge_suggestions = state._originalMergeSuggestions;
     if (state._originalNotes) itinToSave.notes = state._originalNotes;
     if (state._originalSpecialties) itinToSave.specialties = state._originalSpecialties;
@@ -11269,6 +11272,7 @@ if(itinsObj){
         if (toUse.variants) state._originalVariants = toUse.variants;
         if (toUse.regions) state._originalRegions = toUse.regions;
         if (toUse.nearby_itins) state._originalNearbyItins = toUse.nearby_itins;
+        if (toUse.template) state._originalTemplate = toUse.template;
         if (toUse.merge_suggestions) state._originalMergeSuggestions = toUse.merge_suggestions;
         if (toUse.notes) state._originalNotes = toUse.notes;
         if (toUse.specialties) state._originalSpecialties = toUse.specialties;
