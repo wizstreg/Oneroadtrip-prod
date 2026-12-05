@@ -1026,24 +1026,24 @@
   // Titre et description pour les moteurs (ancien META)
   var PAGEMETA_KEYS = {
     "title": {
-      "fr": "OneRoadTrip | 1154+ road trips prêts à l'emploi à personnaliser",
-      "en": "OneRoadTrip | 1154+ ready-made road trips to customize",
-      "es": "OneRoadTrip | 1154+ rutas listas para personalizar",
-      "it": "OneRoadTrip | 1154+ itinerari pronti da personalizzare",
-      "pt": "OneRoadTrip | 1154+ roteiros prontos para personalizar",
-      "ar": "OneRoadTrip | أكثر من 1154 مسارًا جاهزًا للتخصيص",
-      "nl": "OneRoadTrip | 1154+ kant-en-klare road trips om aan te passen",
-      "de": "OneRoadTrip | 1154+ fertige Roadtrips zum Anpassen"
+      "fr": "OneRoadTrip | 1155+ road trips prêts à l'emploi à personnaliser",
+      "en": "OneRoadTrip | 1155+ ready-made road trips to customize",
+      "es": "OneRoadTrip | 1155+ rutas listas para personalizar",
+      "it": "OneRoadTrip | 1155+ itinerari pronti da personalizzare",
+      "pt": "OneRoadTrip | 1155+ roteiros prontos para personalizar",
+      "ar": "OneRoadTrip | أكثر من 1155 مسارًا جاهزًا للتخصيص",
+      "nl": "OneRoadTrip | 1155+ kant-en-klare road trips om aan te passen",
+      "de": "OneRoadTrip | 1155+ fertige Roadtrips zum Anpassen"
     },
     "desc": {
-      "fr": "Planifiez votre road trip sur mesure : choisissez votre point de départ, votre durée et la zone à explorer. OneRoadTrip génère votre itinéraire parmi 1154+ parcours et 8930+ lieux testés.",
-      "en": "Plan your road trip your way: pick your starting point, duration and the area to explore. OneRoadTrip builds your itinerary from 1154+ routes and 8930+ tested places.",
-      "es": "Planifica tu road trip a medida: elige tu punto de partida, la duración y la zona a explorar. OneRoadTrip genera tu ruta entre 1154+ recorridos y 8930+ lugares probados.",
-      "it": "Pianifica il tuo road trip su misura: scegli il punto di partenza, la durata e la zona da esplorare. OneRoadTrip genera il tuo itinerario tra 1154+ percorsi e 8930+ luoghi testati.",
-      "pt": "Planeie a sua road trip à medida: escolha o ponto de partida, a duração e a zona a explorar. A OneRoadTrip gera o seu roteiro entre 1154+ percursos e 8930+ lugares testados.",
-      "ar": "خطط لرحلتك البرية كما تريد: اختر نقطة الانطلاق والمدة والمنطقة. ينشئ OneRoadTrip مسارك من بين أكثر من 1154 مسارًا و8930 مكان مُختبَر.",
-      "nl": "Plan je road trip op jouw manier: kies je vertrekpunt, de duur en het gebied dat je wilt verkennen. OneRoadTrip stelt je route samen uit 1154+ routes en 8930+ geteste plaatsen.",
-      "de": "Plane deinen Roadtrip nach deinen Wünschen: Wähle Startpunkt, Dauer und das Gebiet, das du erkunden willst. OneRoadTrip erstellt deine Route aus 1154+ Strecken und 8930+ geprüften Orten."
+      "fr": "Planifiez votre road trip sur mesure : choisissez votre point de départ, votre durée et la zone à explorer. OneRoadTrip génère votre itinéraire parmi 1155+ parcours et 8975+ lieux testés.",
+      "en": "Plan your road trip your way: pick your starting point, duration and the area to explore. OneRoadTrip builds your itinerary from 1155+ routes and 8975+ tested places.",
+      "es": "Planifica tu road trip a medida: elige tu punto de partida, la duración y la zona a explorar. OneRoadTrip genera tu ruta entre 1155+ recorridos y 8975+ lugares probados.",
+      "it": "Pianifica il tuo road trip su misura: scegli il punto di partenza, la durata e la zona da esplorare. OneRoadTrip genera il tuo itinerario tra 1155+ percorsi e 8975+ luoghi testati.",
+      "pt": "Planeie a sua road trip à medida: escolha o ponto de partida, a duração e a zona a explorar. A OneRoadTrip gera o seu roteiro entre 1155+ percursos e 8975+ lugares testados.",
+      "ar": "خطط لرحلتك البرية كما تريد: اختر نقطة الانطلاق والمدة والمنطقة. ينشئ OneRoadTrip مسارك من بين أكثر من 1155 مسارًا و8975 مكان مُختبَر.",
+      "nl": "Plan je road trip op jouw manier: kies je vertrekpunt, de duur en het gebied dat je wilt verkennen. OneRoadTrip stelt je route samen uit 1155+ routes en 8975+ geteste plaatsen.",
+      "de": "Plane deinen Roadtrip nach deinen Wünschen: Wähle Startpunkt, Dauer und das Gebiet, das du erkunden willst. OneRoadTrip erstellt deine Route aus 1155+ Strecken und 8975+ geprüften Orten."
     }
   };
 
