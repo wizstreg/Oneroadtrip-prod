@@ -96,6 +96,34 @@
     return (localStorage.getItem('lang') || document.documentElement.lang || 'fr').slice(0,2);
   }
 
+  // Devise selon le pays du visiteur (fuseau horaire, puis region du navigateur, puis langue du site)
+  function getVisitorCurrency(lang) {
+    const EURO_PAYS = ['FR','BE','NL','DE','ES','PT','IT','AT','LU','IE','FI','EE','LV','LT','GR','SK','SI','HR','MT','CY','MC','AD','SM','VA','ME','RE','GP','MQ','GF','YT'];
+    const PAR_PAYS = { GB:'GBP', CH:'CHF', LI:'CHF', CA:'CAD', AU:'AUD', US:'USD' };
+    const EURO_FUSEAUX = ['Paris','Brussels','Amsterdam','Berlin','Busingen','Madrid','Lisbon','Rome','Vienna','Luxembourg','Dublin','Helsinki','Tallinn','Riga','Vilnius','Athens','Bratislava','Ljubljana','Zagreb','Malta','Monaco','Andorra','San_Marino','Vatican','Podgorica','Nicosia','Canary','Madeira','Azores','Ceuta','Reunion','Martinique','Guadeloupe','Cayenne','Mayotte'];
+    const CAD_FUSEAUX = ['Toronto','Vancouver','Montreal','Edmonton','Winnipeg','Halifax','Regina','St_Johns','Moncton','Whitehorse','Yellowknife','Iqaluit'];
+    try {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+      const ville = tz.split('/').pop();
+      if (EURO_FUSEAUX.includes(ville)) return 'EUR';
+      if (tz === 'Europe/London' || tz === 'Europe/Belfast' || tz === 'Europe/Guernsey' || tz === 'Europe/Jersey' || tz === 'Europe/Isle_of_Man') return 'GBP';
+      if (tz === 'Europe/Zurich' || tz === 'Europe/Vaduz') return 'CHF';
+      if (CAD_FUSEAUX.includes(ville)) return 'CAD';
+      if (tz.indexOf('Australia/') === 0) return 'AUD';
+    } catch (e) {}
+    try {
+      const langues = navigator.languages || [navigator.language || ''];
+      for (const l of langues) {
+        const m = String(l).match(/[-_]([A-Za-z]{2})$/);
+        if (!m) continue;
+        const pays = m[1].toUpperCase();
+        if (EURO_PAYS.includes(pays)) return 'EUR';
+        if (PAR_PAYS[pays]) return PAR_PAYS[pays];
+      }
+    } catch (e) {}
+    return { fr:'EUR', en:'USD', es:'EUR', it:'EUR', pt:'EUR', ar:'USD', nl:'EUR', de:'EUR' }[lang] || 'EUR';
+  }
+
   function pt(key) {
     const lang = getPartnerLang();
     return PARTNER_I18N[key]?.[lang] || PARTNER_I18N[key]?.en || key;
@@ -245,7 +273,7 @@
         widgetContainer.style.display = 'block';
         
         const locale = { fr:'fr', en:'en', es:'es', it:'it', pt:'pt', ar:'en' , nl: 'nl', de: 'de'}[lang] || 'en';
-        const currency = { fr:'EUR', en:'USD', es:'EUR', it:'EUR', pt:'EUR', ar:'USD' , nl: 'EUR', de: 'EUR'}[lang] || 'EUR';
+        const currency = getVisitorCurrency(lang);
         
         const searchWidgetUrl = `https://trpwdg.com/content?trs=${TRAVELPAYOUTS.trs}&shmarker=${TRAVELPAYOUTS.shmarker}&locale=${locale}&curr=${currency}&powered_by=true&border_radius=0&plain=true&color_button=%232681ff&color_button_text=%23ffffff&color_border=%232681ff&promo_id=4132&campaign_id=121`;
         const compensationWidgetUrl = `https://trpwdg.com/content?trs=${TRAVELPAYOUTS.trs}&shmarker=${TRAVELPAYOUTS.shmarker}&locale=${locale}&width=100&powered_by=true&campaign_id=86&promo_id=2110`;
