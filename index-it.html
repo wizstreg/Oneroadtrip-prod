@@ -1,0 +1,3091 @@
+<!DOCTYPE html>
+<html lang="it" data-home-lang="it">
+<head>
+<!-- ort-pwa-injected-v1 -->
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="OneRoadTrip">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png">
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/service-worker.js').catch(function(err) {
+        if (window.clarity) clarity('event', 'sw_echec');
+        console.warn('[ORT] service worker non enregistre :', err);
+      });
+    });
+  }
+</script>
+<script src="/pwa-install-button.js" defer></script>
+<!-- /ort-pwa-injected-v1 -->
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- ort-home-lang : une page d'accueil par langue.
+     index.html = anglais et adresse par defaut. index-fr.html, index-de.html... = les autres langues,
+     fabriquees a partir de index.html par accueils-par-langue.js (ne pas les modifier a la main).
+     Ici : une adresse en ?lang=xx est renvoyee vers la page d'accueil de cette langue. -->
+<script>
+(function(){
+  try{
+    var LANGS=['fr','en','es','it','pt','ar','nl','de'];
+    var ici=document.documentElement.getAttribute('data-home-lang')||'';
+    var q=new URLSearchParams(location.search);
+    var p=String(q.get('lang')||'').slice(0,2).toLowerCase();
+    if(LANGS.indexOf(p)<0) return;
+    if(p===(ici||'en')) return;                  /* deja sur la bonne page */
+    if(!ici && navigator.onLine===false) return; /* hors ligne : index.html sait s'afficher dans toutes les langues */
+    q.delete('lang');
+    var cible;
+    if(p==='en'){ q.set('lang','en'); cible='index.html'; } else { cible='index-'+p+'.html'; }
+    var reste=q.toString();
+    location.replace(cible+(reste?'?'+reste:'')+location.hash);
+  }catch(e){}
+})();
+</script>
+<!-- /ort-home-lang -->
+<!-- Leaflet (utilisé pour le sélecteur de zone optionnel) -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" defer></script>
+<!-- Microsoft Clarity -->
+<script type="text/javascript">(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","w1sbx0fb07");</script>
+<!-- Favicon -->
+<link rel="icon" type="image/png" sizes="32x32" href="https://www.oneroadtrip.com/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="https://www.oneroadtrip.com/favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="https://www.oneroadtrip.com/apple-touch-icon.png">
+<link rel="shortcut icon" href="https://www.oneroadtrip.com/favicon.ico">
+<link rel="dns-prefetch" href="https://www.googletagmanager.com">
+<title id="pageTitle">Pianificatore di road trip gratuito: 1155+ itinerari verificati | OneRoadTrip</title>
+<meta name="description" id="metaDesc" content="Pianificatore di road trip gratuito e creatore di itinerari: traccia il percorso da una città all'altra o luogo per luogo, oppure parti da 1155+ percorsi e 8975+ luoghi testati.">
+<link rel="canonical" id="canonicalLink" href="https://www.oneroadtrip.com/index-it.html">
+<meta name="robots" content="index, follow">
+<link rel="alternate" hreflang="fr" href="https://www.oneroadtrip.com/index-fr.html">
+<link rel="alternate" hreflang="en" href="https://www.oneroadtrip.com/index.html">
+<link rel="alternate" hreflang="es" href="https://www.oneroadtrip.com/index-es.html">
+<link rel="alternate" hreflang="it" href="https://www.oneroadtrip.com/index-it.html">
+<link rel="alternate" hreflang="pt" href="https://www.oneroadtrip.com/index-pt.html">
+<link rel="alternate" hreflang="ar" href="https://www.oneroadtrip.com/index-ar.html">
+<link rel="alternate" hreflang="nl" href="https://www.oneroadtrip.com/index-nl.html">
+<link rel="alternate" hreflang="de" href="https://www.oneroadtrip.com/index-de.html">
+<link rel="alternate" hreflang="x-default" href="https://www.oneroadtrip.com/index.html">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   OneRoadTrip — Design System (refonte)
+   Base : design.md — 1 accent, zéro dégradé sur boutons,
+   rayons sobres, Playfair rare, Inter partout, icônes SVG.
+   Partagé par les 3 variantes.
+   ============================================================ */
+
+:root{
+  --navy:#113F7A;
+  --navy-dark:#0A2A57;
+  --accent:#C2410C;        /* orange brûlé profond — un seul accent */
+  --accent-hover:#9A330A;
+  --ink:#1A1A2E;
+  --ink-soft:#5C6470;
+  --bg:#FAFBFC;
+  --surface:#FFFFFF;
+  --border:#E5E7EB;
+  --tint:#EBF2FA;
+
+  --r-input:8px;
+  --r-card:12px;
+  --r-pill:999px;
+
+  --sp-1:4px; --sp-2:8px; --sp-3:16px; --sp-4:24px; --sp-5:32px; --sp-6:48px; --sp-7:64px;
+
+  --container:1200px;
+  --shadow-card:0 1px 3px rgba(17,63,122,.06);
+  --shadow-card-hover:0 6px 20px rgba(17,63,122,.12);
+  --shadow-soft:0 8px 30px rgba(10,42,87,.10);
+
+  --ease:cubic-bezier(.2,.7,.3,1);
+}
+
+*{margin:0;padding:0;box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  font-family:'Inter',system-ui,sans-serif;
+  background:var(--bg);
+  color:var(--ink);
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:inherit;text-decoration:none}
+img{display:block;max-width:100%}
+button{font-family:inherit;cursor:pointer}
+::selection{background:var(--tint)}
+
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.001ms!important;transition-duration:.001ms!important}
+}
+
+/* ---- Typo ---- */
+.font-display{font-family:'Playfair Display',Georgia,serif}
+h1,h2,h3{line-height:1.2;text-wrap:balance}
+
+.wrap{max-width:var(--container);margin:0 auto;padding-inline:24px}
+@media(max-width:600px){.wrap{padding-inline:16px}}
+
+/* ============================================================
+   Icônes SVG — trait 1.75, hérite de currentColor
+   ============================================================ */
+.ico{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.ico-16{width:16px;height:16px}
+.ico-20{width:20px;height:20px}
+
+/* ============================================================
+   Boutons
+   ============================================================ */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  font-size:14px;font-weight:600;line-height:1;
+  padding:12px 20px;border-radius:var(--r-input);
+  border:1px solid transparent;background:none;
+  transition:background .16s var(--ease),border-color .16s var(--ease),color .16s var(--ease);
+  white-space:nowrap;
+}
+.btn-accent{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn-accent:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
+.btn-secondary{background:transparent;color:var(--navy);border-color:var(--navy)}
+.btn-secondary:hover{background:var(--tint)}
+.btn-secondary.on-dark{color:#fff;border-color:rgba(255,255,255,.55)}
+.btn-secondary.on-dark:hover{background:rgba(255,255,255,.12);border-color:#fff}
+.btn-ghost{background:transparent;color:var(--navy);padding-inline:10px}
+.btn-ghost:hover{background:var(--tint)}
+.btn-link{color:var(--navy);font-weight:600;text-decoration:underline;text-underline-offset:3px;background:none;border:0;padding:0;font-size:14px}
+.btn-link:hover{color:var(--accent)}
+.btn-block{width:100%}
+.btn-lg{padding:14px 26px;font-size:15px}
+
+/* ============================================================
+   Champs de formulaire
+   ============================================================ */
+.field{position:relative;display:flex;flex-direction:column;gap:6px}
+.field > label{font-size:12px;font-weight:600;color:var(--ink-soft);letter-spacing:.01em}
+.input,.select{
+  width:100%;height:44px;
+  padding:0 14px;
+  border:1px solid var(--border);border-radius:var(--r-input);
+  background:var(--surface);color:var(--ink);
+  font-size:14px;font-family:inherit;
+  transition:border-color .16s var(--ease),box-shadow .16s var(--ease);
+}
+.select{appearance:none;cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235C6470' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 12px center;padding-right:38px;
+}
+.input::placeholder{color:#9aa3af}
+.input:focus,.select:focus{outline:none;border-color:var(--navy);box-shadow:0 0 0 3px var(--tint)}
+.input-search{padding-left:42px}
+.field-search{position:relative}
+.field-search{position:relative}
+.field-search .ico{position:absolute;left:14px;bottom:13px;color:var(--ink-soft);pointer-events:none}
+
+/* checkbox */
+.check{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-soft);cursor:pointer;user-select:none}
+.check input{width:18px;height:18px;accent-color:var(--navy);cursor:pointer}
+
+/* ============================================================
+   Module à onglets (hero)
+   ============================================================ */
+.module{
+  background:var(--surface);border-radius:14px;
+  box-shadow:var(--shadow-soft);
+  overflow:hidden;
+}
+.module-tabs{display:grid;grid-template-columns:repeat(5,1fr);border-bottom:1px solid var(--border);background:#F5F8FC}
+.module-tab{
+  display:flex;flex-direction:column;align-items:flex-start;gap:3px;
+  padding:13px 16px;background:none;border:0;text-align:left;cursor:pointer;
+  border-right:1px solid var(--border);
+  border-bottom:2px solid transparent;margin-bottom:-1px;
+  transition:background .16s var(--ease),border-color .16s var(--ease);
+}
+.module-tab:last-child{border-right:0}
+.module-tab .tt{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--ink-soft);line-height:1.2}
+.module-tab .tt .ico{width:17px;height:17px;flex:none}
+.module-tab .ts{font-size:12px;color:var(--ink-soft);opacity:.85;line-height:1.3}
+.module-tab .tbadge{font-size:10px;font-weight:700;letter-spacing:.03em;background:var(--accent);color:#fff;border-radius:var(--r-pill);padding:2px 7px}
+.module-tab:hover{background:#EDF3FA}
+.module-tab[aria-selected="true"]{background:var(--surface);border-bottom-color:var(--accent)}
+.module-tab[aria-selected="true"] .tt{color:var(--navy)}
+.module-tab[aria-selected="true"] .ts{color:var(--navy);opacity:.8}
+@media(max-width:880px){
+  .module-tabs{grid-template-columns:1fr 1fr}
+  .module-tab{padding:11px 13px;border-bottom:1px solid var(--border);margin-bottom:0;border-bottom-width:1px}
+  .module-tab:nth-child(5){grid-column:1/-1}
+  .module-tab:nth-child(2n){border-right:0}
+  .module-tab .ts{display:none}
+  .module-tab[aria-selected="true"]{background:var(--tint);border-bottom-color:var(--accent);border-bottom-width:2px}
+}
+
+/* Panneaux "raccourci" (lieux, planisphere) */
+.jump{display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.jump h3{font-size:16px;font-weight:700;color:var(--navy)}
+.jump p{font-size:14px;color:var(--ink-soft);line-height:1.55;max-width:62ch}
+/* Lilia integree dans le module */
+.module-panel #lilia-box{background:none;box-shadow:none;padding:0;margin:0;max-width:none}
+.module-panel .lilia-title{color:var(--navy);font-size:16px}
+.module-panel .lilia-status,.module-panel .lilia-intro{color:var(--ink-soft)}
+.module-panel #lilia-input{border:1px solid var(--border);color:var(--ink)}
+@media(max-width:560px){.module-panel .lilia-row{flex-direction:column}.module-panel #lilia-go{width:100%}}
+.module-body{padding:20px}
+.module-panel{display:none}
+.module-panel.is-active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+.search-row{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr 1fr auto;gap:10px;align-items:end}
+@media(max-width:860px){.search-row{grid-template-columns:1fr 1fr;gap:10px}.search-row .btn{grid-column:1/-1}}
+@media(max-width:480px){.search-row{grid-template-columns:1fr}}
+
+.gen-row{display:grid;grid-template-columns:1.2fr 1.2fr .7fr .8fr auto;gap:10px;align-items:end}
+@media(max-width:860px){.gen-row{grid-template-columns:1fr 1fr}.gen-row .btn{grid-column:1/-1}}
+@media(max-width:480px){.gen-row{grid-template-columns:1fr}}
+
+.adv{margin-top:14px}
+.adv-toggle{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--navy);font-weight:600;background:none;border:0}
+.adv-toggle .ico{transition:transform .2s var(--ease)}
+.adv[open] .adv-toggle .ico{transform:rotate(180deg)}
+.adv-body{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)}
+.adv summary{list-style:none}
+.adv summary::-webkit-details-marker{display:none}
+
+/* ============================================================
+   Chips de filtre (Bestseller, Testé ORT, Créateurs, Spéciaux)
+   ============================================================ */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:8px 14px;border:1px solid var(--border);border-radius:var(--r-pill);
+  background:var(--surface);color:var(--ink);
+  font-size:13px;font-weight:600;
+  transition:all .15s var(--ease);
+}
+.chip .ico{width:16px;height:16px}
+.chip:hover{border-color:var(--navy);color:var(--navy)}
+.chip[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+
+/* Chip filtre actif (supprimable) dans la barre d'outils */
+.chip-active{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:5px 8px 5px 12px;border-radius:var(--r-pill);
+  background:var(--tint);color:var(--navy);font-size:12px;font-weight:600;
+}
+.chip-active button{display:inline-flex;background:none;border:0;color:var(--navy);opacity:.7;padding:2px;border-radius:50%}
+.chip-active button:hover{opacity:1;background:rgba(17,63,122,.12)}
+
+/* ============================================================
+   Header
+   ============================================================ */
+.site-header{
+  background:var(--navy-dark);color:#fff;
+  position:sticky;top:0;z-index:50;
+}
+.site-header .wrap{display:flex;align-items:center;gap:18px;height:72px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:17px;letter-spacing:-.01em}
+.brand .mark{width:26px;height:26px;display:grid;place-items:center;color:#fff}
+.brand .mark .ico{width:26px;height:26px;stroke-width:1.9}
+.site-nav{display:flex;gap:4px;margin-left:8px}
+.site-nav a{padding:8px 12px;border-radius:6px;font-size:14px;color:rgba(255,255,255,.82);font-weight:500}
+.site-nav a:hover{color:#fff;background:rgba(255,255,255,.10)}
+#navNews .nav-short{display:none}
+.header-right{margin-left:auto;display:flex;align-items:center;gap:12px}
+.header-contact{color:rgba(255,255,255,.85);font-size:14px;font-weight:500;text-decoration:underline;text-underline-offset:3px}
+.header-contact:hover{color:#fff}
+
+/* Sélecteur langue */
+.lang{position:relative}
+.lang-btn{display:flex;align-items:center;gap:7px;background:rgba(255,255,255,.10);color:#fff;border:1px solid rgba(255,255,255,.2);padding:7px 12px;border-radius:var(--r-pill);font-size:13px;font-weight:600}
+.lang-btn:hover{background:rgba(255,255,255,.18)}
+.lang-btn .ico{width:15px;height:15px}
+.lang-menu{position:absolute;right:0;top:calc(100% + 8px);background:#fff;color:var(--ink);border-radius:10px;box-shadow:var(--shadow-soft);padding:6px;min-width:160px;display:none;z-index:60}
+.lang.open .lang-menu{display:block}
+.lang-menu a{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:7px;font-size:14px}
+.lang-menu a:hover{background:var(--tint)}
+.lang-menu a.active{background:var(--tint);color:var(--navy);font-weight:600}
+
+/* ============================================================
+   Barre d'outils catalogue (sticky)
+   ============================================================ */
+.toolbar{
+  position:sticky;top:56px;z-index:40;
+  background:var(--surface);border-bottom:1px solid var(--border);
+}
+.toolbar .wrap{display:flex;align-items:center;gap:16px;min-height:56px;flex-wrap:wrap;padding-block:10px}
+.toolbar-left{display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex:1;min-width:0}
+.result-count{font-size:14px;font-weight:600;color:var(--ink)}
+.result-count em{color:var(--ink-soft);font-weight:500;font-style:normal}
+.toolbar-right{display:flex;align-items:center;gap:10px;margin-left:auto}
+
+/* Toggle Photos / Cartes */
+.viewtoggle{display:inline-flex;background:var(--bg);border:1px solid var(--border);border-radius:var(--r-pill);padding:3px}
+.viewtoggle button{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--ink-soft);font-size:13px;font-weight:600;padding:7px 14px;border-radius:var(--r-pill);transition:all .15s var(--ease)}
+.viewtoggle button .ico{width:16px;height:16px}
+.viewtoggle button.active{background:var(--navy);color:#fff}
+
+.sort-select{height:40px;font-size:13px;padding:0 34px 0 12px;width:auto;min-width:150px}
+
+/* ============================================================
+   Catalogue
+   ============================================================ */
+main{padding-block:40px 64px}
+.cat-section{margin-bottom:48px}
+.cat-section:last-child{margin-bottom:0}
+.cat-head{display:flex;align-items:baseline;gap:10px;margin-bottom:20px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+.cat-title{font-family:'Playfair Display',serif;font-weight:600;font-size:24px;color:var(--navy)}
+.cat-count{font-size:14px;color:var(--ink-soft);font-weight:500}
+.cat-section.featured .cat-title{display:flex;align-items:center;gap:9px}
+.cat-section.featured .cat-title .ico{width:20px;height:20px;color:var(--accent)}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px}
+
+/* Carte itinéraire */
+.card{
+  display:block;background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-card);overflow:hidden;
+  box-shadow:var(--shadow-card);
+  transition:transform .18s var(--ease),box-shadow .18s var(--ease),border-color .18s var(--ease);
+}
+.card:hover{transform:translateY(-2px);box-shadow:var(--shadow-card-hover);border-color:rgba(17,63,122,.3)}
+.card-photo{position:relative;aspect-ratio:16/10;background-size:cover;background-position:center;background-color:var(--tint)}
+.card-photo::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(10,42,87,.28),transparent 45%)}
+.card-badge{position:absolute;top:10px;left:10px;z-index:1;background:rgba(10,42,87,.88);color:#fff;font-size:11px;font-weight:700;letter-spacing:.06em;padding:4px 8px;border-radius:6px}
+.card-flag{position:absolute;top:10px;right:10px;z-index:1;font-size:18px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.3))}
+.card-flag img{display:block;width:26px;height:auto;border-radius:3px}
+.card-body{padding:14px 16px 16px}
+.card-title{font-size:16px;font-weight:600;color:var(--ink);line-height:1.3;margin-bottom:7px}
+.card-lang-badge{position:absolute;top:10px;left:52px;z-index:1;background:rgba(180,83,9,.92);color:#fff;font-size:11px;font-weight:700;letter-spacing:.06em;padding:4px 8px;border-radius:6px}
+.card-meta{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:500;color:var(--ink-soft);flex-wrap:wrap}
+.card-meta .dot{width:3px;height:3px;border-radius:50%;background:var(--ink-soft);opacity:.6}
+.card-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.tag{display:inline-block;background:var(--tint);color:var(--navy);font-size:11px;font-weight:600;padding:4px 10px;border-radius:var(--r-pill)}
+
+/* Pastille météo en coin de carte */
+.card-meteo{
+  position:absolute; bottom:10px; right:10px; z-index:2;
+  width:32px; height:32px; border-radius:50%;
+  background:rgba(255,255,255,.95);
+  color:var(--navy);
+  display:flex; align-items:center; justify-content:center;
+  font-size:17px; line-height:1;
+  box-shadow:0 1px 4px rgba(0,0,0,.25);
+  cursor:pointer; user-select:none;
+  transition:transform .15s var(--ease), background .15s var(--ease);
+}
+.card-meteo:hover{transform:scale(1.08); background:#fff}
+.card-meteo.is-loading{opacity:.6}
+/* Sur tactile, on agrandit la zone de tap */
+@media (hover:none){
+  .card-meteo{ width:38px; height:38px; font-size:19px; }
+}
+
+/* Tooltip météo */
+.meteo-tooltip{
+  position:fixed; z-index:9999;
+  width:max-content; max-width:280px;
+  background:#fff; color:var(--ink);
+  border-radius:10px; padding:10px 12px;
+  box-shadow:0 8px 24px rgba(0,0,0,.18);
+  font-size:12.5px; line-height:1.4;
+  opacity:0; pointer-events:none;
+  transform:translateY(6px);
+  transition:opacity .15s var(--ease), transform .15s var(--ease);
+}
+.meteo-tooltip.is-open{opacity:1; transform:none; pointer-events:auto}
+.meteo-tooltip .mt-title{font-weight:700; margin-bottom:4px; color:var(--ink); font-size:12.5px}
+.meteo-tooltip .mt-months{font-size:12.5px; color:var(--navy); margin-bottom:6px; font-weight:600}
+.meteo-tooltip .mt-text{color:var(--ink-soft); font-size:11.5px}
+
+/* ============================================================
+   Footer
+   ============================================================ */
+.site-footer{background:var(--navy-dark);color:rgba(255,255,255,.8);padding:48px 0 32px}
+.footer-cols{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:32px}
+@media(max-width:760px){.footer-cols{grid-template-columns:1fr 1fr;gap:28px}}
+@media(max-width:430px){.footer-cols{grid-template-columns:1fr}}
+.footer-brand{display:flex;align-items:center;gap:9px;color:#fff;font-weight:700;font-size:17px;margin-bottom:12px}
+.footer-brand .ico{width:24px;height:24px}
+.footer-tag{font-size:13px;line-height:1.6;color:rgba(255,255,255,.6);max-width:30ch}
+.footer-col h4{color:#fff;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;margin-bottom:14px}
+.footer-col a,.footer-col button{display:block;color:rgba(255,255,255,.72);font-size:14px;padding:5px 0;background:none;border:0;text-align:left}
+.footer-col a:hover,.footer-col button:hover{color:#fff}
+.footer-bottom{border-top:1px solid rgba(255,255,255,.12);margin-top:36px;padding-top:22px;font-size:12.5px;color:rgba(255,255,255,.5);text-align:center}
+
+/* ============================================================
+   Modale contact (conservée, restylée)
+   ============================================================ */
+.modal{position:fixed;inset:0;background:rgba(10,42,87,.55);z-index:9998;display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .25s var(--ease)}
+.modal.active{opacity:1;pointer-events:auto}
+.modal-card{background:var(--surface);border-radius:16px;padding:28px;max-width:460px;width:100%;box-shadow:0 30px 80px rgba(0,0,0,.4);transform:translateY(8px);transition:transform .25s var(--ease);position:relative}
+.modal.active .modal-card{transform:none}
+.modal-card h2{font-family:'Playfair Display',serif;font-weight:600;font-size:22px;color:var(--navy);margin-bottom:6px}
+.modal-card p{color:var(--ink-soft);font-size:14px;margin-bottom:18px}
+.modal-close{position:absolute;top:16px;right:16px;width:34px;height:34px;border-radius:50%;border:0;background:var(--bg);color:var(--ink-soft);display:grid;place-items:center}
+.modal-close:hover{background:var(--tint);color:var(--navy)}
+.modal-form{display:flex;flex-direction:column;gap:12px}
+
+/* ============================================================
+   Responsive — mobile
+   ============================================================ */
+@media(max-width:680px){
+  .site-header .wrap{gap:8px}
+  /* Le logo image porte la marque : on masque le texte redondant */
+  .brand > span{display:none}
+  /* Sur mobile : un seul lien, libellé "News" quelle que soit la langue */
+  .site-nav{gap:10px}
+  .site-nav a{font-size:13px;padding:6px 8px}
+  #navPress,#navPartners{display:none}
+  #navNews .nav-full{display:none}
+  #navNews .nav-short{display:inline}
+  /* Contact reste en footer ; langue compactée en drapeau seul */
+  .header-contact{display:none}
+  #langName{display:none}
+  .lang-btn{padding:6px 9px;gap:4px}
+  .header-right{gap:6px}
+  .btn-secondary.on-dark{padding:6px 10px!important;font-size:12.5px;white-space:nowrap}
+  .toolbar .wrap{min-height:0;gap:10px}
+  .toolbar-right{flex-wrap:wrap}
+  main{padding-block:28px 48px}
+  .cat-title{font-size:21px}
+  .grid{grid-template-columns:1fr;gap:14px}
+}
+@media(max-width:380px){
+  .brand span:not(.mark){font-size:0}            /* logo seul si très étroit */
+  .lang-btn{padding:7px 9px}
+}
+
+/* utils */
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+.hidden{display:none!important}
+
+/* ============================================================
+   Variante B : hero split — texte à gauche, module à droite
+   ============================================================ */
+.heroB{position:relative;color:#fff;overflow:hidden;background:var(--navy-dark)}
+.heroB-bg{position:absolute;inset:0;background:linear-gradient(135deg,rgba(10,42,87,.55),rgba(17,63,122,.45)),url('https://www.oneroadtrip.com/assets/image_index.webp') center/cover no-repeat}
+.heroB .wrap{position:relative;z-index:1;padding-block:40px}
+.heroB-top{display:flex;justify-content:space-between;align-items:flex-end;gap:34px;margin-bottom:26px}
+.heroB-copy h1{font-family:'Playfair Display',serif;font-weight:700;font-size:38px;line-height:1.12;max-width:20ch;text-wrap:balance}
+.heroB-stats{display:flex;flex-wrap:wrap;gap:14px 26px;flex:none}
+.heroB-stats .s{display:flex;flex-direction:column;gap:2px}
+.heroB-stats .s b{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;color:#fff;line-height:1}
+.heroB-stats .s span{font-size:12px;font-weight:500;color:rgba(255,255,255,.66);text-transform:uppercase;letter-spacing:.04em}
+.heroB-copy .lede{margin-top:16px;font-size:15px;color:rgba(255,255,255,.86);max-width:62ch;line-height:1.6}
+.heroB-copy .lede-args{margin-top:10px;font-size:15px;font-weight:600;color:#fff;max-width:46ch;line-height:1.5}
+.hero-entries{display:flex;gap:12px;margin-top:24px;flex-wrap:wrap}
+.hero-entry{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.30);border-radius:12px;padding:12px 16px;color:#fff;transition:background .15s var(--ease),border-color .15s var(--ease),transform .15s var(--ease);min-width:218px;flex:1}
+.hero-entry:hover{background:rgba(255,255,255,.16);border-color:#fff;transform:translateY(-1px)}
+.hero-entry .ei{width:38px;height:38px;border-radius:9px;background:rgba(255,255,255,.16);display:grid;place-items:center;flex:none}
+.hero-entry .ei .ico{width:20px;height:20px}
+.hero-entry .et{display:flex;flex-direction:column;gap:1px;line-height:1.3}
+.hero-entry .et b{font-size:14px;font-weight:600}
+.hero-entry .et span{font-size:12px;color:rgba(255,255,255,.72)}
+.hero-entry .go{margin-left:auto;opacity:.6}
+.hero-entry .go .ico{width:16px;height:16px}
+.heroB .module{align-self:stretch}
+@media(max-width:920px){
+  .heroB .wrap{padding-block:28px}
+  .heroB-top{flex-direction:column;align-items:flex-start;gap:18px;margin-bottom:18px}
+  .heroB-copy h1{font-size:28px;max-width:none}
+  .heroB-copy .lede{font-size:14px}
+}
+@media(max-width:600px){
+  .heroB-copy h1{font-size:24px}
+  .heroB-copy .lede{margin-top:12px;font-size:13.5px}
+  /* 5 chiffres : 3 + 2 sur deux lignes propres */
+  .heroB-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 10px;width:100%}
+  .heroB-stats .s b{font-size:18px}
+  .heroB-stats .s span{font-size:10.5px;letter-spacing:.02em}
+}
+/* module compact dans le split — desktop seulement, pour ne pas
+   écraser les règles mobiles (1 colonne sous 480px) */
+
+
+/* ============================================================
+   Spécifique ORT (logique métier conservée)
+   ============================================================ */
+/* Suggestions d'autocomplétion des villes (route builder) */
+.rb-sug{display:none;position:absolute;top:100%;left:0;right:0;margin-top:4px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-input);max-height:180px;overflow-y:auto;z-index:1000;color:var(--ink);box-shadow:var(--shadow-soft)}
+.rb-sug div{padding:9px 12px;cursor:pointer;border-bottom:1px solid var(--border);font-size:13px}
+.rb-sug div:last-child{border-bottom:none}
+.rb-sug div:hover{background:var(--tint)}
+
+/* Statut de zone dessinée (mode Circuit) */
+.rb-zone-status{font-size:12px;color:var(--navy);background:var(--tint);border:1px solid rgba(17,63,122,.25);border-radius:var(--r-pill);padding:6px 12px;display:inline-block;font-weight:600}
+.rb-zone-edit{font-size:11px;color:var(--ink-soft);text-decoration:underline;text-underline-offset:2px}
+.rb-zone-edit:hover{color:var(--navy)}
+
+/* Chargement */
+.loading{text-align:center;padding:60px 20px;color:var(--ink-soft)}
+.loading-spinner{display:inline-block;width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--navy);border-radius:50%;animation:spin .8s linear infinite;margin-bottom:15px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Vue carte sur les vignettes */
+.card-photo.is-map{background-color:var(--tint)}
+.card-photo.is-map::after{background:none}
+
+/* Bannière ?filter= */
+.filter-banner{background:var(--navy);color:#fff;padding:12px 20px;text-align:center;font-size:14px}
+.filter-banner a{color:#fff;text-decoration:underline;text-underline-offset:3px;margin-left:10px}
+
+/* État aucun résultat */
+.no-results{text-align:center;padding:64px 24px;max-width:520px;margin:0 auto}
+.no-results .nr-title{font-size:18px;font-weight:600;color:var(--ink)}
+.no-results .nr-text{margin-top:8px;color:var(--ink-soft);font-size:15px;line-height:1.6}
+.no-results .btn{margin-top:20px}
+
+/* Statut formulaire contact */
+#contactStatus{margin-top:12px;padding:10px;border-radius:8px;display:none;text-align:center;font-size:14px}
+/* Logo image */
+.brand{flex:none}
+.brand .mark-img{height:56px;width:auto;display:block;flex:none;opacity:1!important;visibility:visible!important}
+.footer-brand .mark-img{height:36px;width:auto;display:block;flex:none}
+@media(max-width:680px){.brand .mark-img{height:46px}}
+
+/* Derniers ajoutés : 2 cartes seulement sur mobile */
+@media(max-width:680px){.cat-section.featured .grid .card:nth-child(n+3){display:none}}
+</style>
+</head>
+<body>
+
+<!-- ===== HEADER ===== -->
+<!-- Barre vide : c'est /js/ort-header.js qui la remplit, comme sur les itineraires et le blog. -->
+<header id="site-header" class="ort-hdr"></header>
+
+<!-- ===== HERO SPLIT ===== -->
+<section class="heroB">
+  <div class="heroB-bg"></div>
+  <div class="wrap">
+    <div class="heroB-top">
+      <div class="heroB-copy">
+        <h1 id="heroTitle">Pianificatore di road trip: crea o trova il tuo itinerario</h1>
+        <p class="lede" id="heroSub">Scegli il tuo punto di partenza: i nostri percorsi pronti, un tracciato tra due città, una selezione di luoghi, il planisfero o una semplice frase.</p>
+      </div>
+      <div class="heroB-stats">
+        <div class="s"><b id="heroCount">1 155</b><span id="statTripsLabel">road trips</span></div>
+        <div class="s"><b id="statCountries">105</b><span id="statCountriesLabel">paesi</span></div>
+        <div class="s"><b id="statPlaces">8 975</b><span id="statPlacesLabel">luoghi</span></div>
+        <div class="s"><b id="statVisits">36 117</b><span id="statVisitsLabel">visite</span></div>
+        <div class="s"><b id="statActivities">20 796</b><span id="statActivitiesLabel">attività</span></div>
+      </div>
+    </div>
+
+    <div class="module">
+      <div class="module-tabs" role="tablist">
+        <button class="module-tab" type="button" data-tab="search" aria-selected="true"><span class="tt"><span data-icon="search"></span><span data-tab-lbl="search">Per criteri</span></span><span class="ts" data-tab-sub="search">Paese, tema, durata, distanza</span></button>
+        <button class="module-tab" type="button" data-tab="generate" aria-selected="false"><span class="tt"><span data-icon="route"></span><span data-tab-lbl="generate">Tra due punti</span></span><span class="ts" data-tab-sub="generate">Costruiamo il percorso A → B</span></button>
+        <button class="module-tab" type="button" data-tab="places" aria-selected="false"><span class="tt"><span data-icon="pin"></span><span data-tab-lbl="places">Dai luoghi</span></span><span class="ts" data-tab-sub="places">Prima le tue tappe imperdibili</span></button>
+        <button class="module-tab" type="button" data-tab="globe" aria-selected="false"><span class="tt"><span data-icon="globe"></span><span data-tab-lbl="globe">Planisfero</span></span><span class="ts" data-tab-sub="globe">Esplora il mondo sulla mappa</span></button>
+        <button class="module-tab" type="button" data-tab="lilia" aria-selected="false"><span class="tt"><span data-icon="star"></span><span data-tab-lbl="lilia">Chiedi a Lilia</span><span class="tbadge">IA</span></span><span class="ts" data-tab-sub="lilia">Descrivi il viaggio in una frase</span></button>
+      </div>
+      <div class="module-body">
+
+        <div class="module-panel is-active" data-panel="search">
+          <div class="search-row">
+            <div class="field field-search">
+              <label id="critSearchLbl" for="searchInput">Mot-clé</label>
+              <span data-icon="search"></span>
+              <input class="input input-search" id="searchInput" type="text" placeholder="Rechercher un itinéraire...">
+            </div>
+            <div class="field"><label id="critCountryLbl" for="countryFilter">Pays</label><select class="select" id="countryFilter"></select></div>
+            <div class="field"><label id="critThemeLbl" for="themeFilter">Thème</label><select class="select" id="themeFilter"></select></div>
+            <div class="field"><label id="critDurationLbl" for="durationFilter">Durée</label><select class="select" id="durationFilter"></select></div>
+            <div class="field"><label id="critDistanceLbl" for="distanceFilter">Distance</label><select class="select" id="distanceFilter"></select></div>
+            <button class="btn btn-accent" type="button" id="desktopValidateBtn">Rechercher</button>
+          </div>
+          <div class="chips" id="quickThemesDesktop" style="margin-top:14px">
+            <button class="chip" type="button" data-qtheme="best-seller" aria-pressed="false"><span data-icon="star"></span><span data-qt-lbl="best-seller">Bestseller</span></button>
+            <button class="chip" type="button" data-qtheme="tested-ort" aria-pressed="false"><span data-icon="check"></span><span data-qt-lbl="tested-ort">Testé ORT</span></button>
+            <button class="chip" type="button" data-qtheme="creators" aria-pressed="false"><span data-icon="film"></span><span data-qt-lbl="creators">Créateurs</span></button>
+            <button class="chip" type="button" data-qtheme="speciaux" aria-pressed="false"><span data-icon="ticket"></span><span data-qt-lbl="speciaux">Spéciaux</span></button>
+          </div>
+        </div>
+
+        <div class="module-panel" data-panel="generate">
+          <div class="gen-row">
+            <div class="field rb-field">
+              <label id="rbStartLabel" for="rbStart">Ville de départ</label>
+              <input class="input" type="text" id="rbStart" autocomplete="off" placeholder="Ex: Paris">
+              <div class="rb-sug" id="rbStartSug"></div>
+            </div>
+            <div class="field rb-field" id="rbEndContainer">
+              <label id="rbEndLabel" for="rbEnd">Ville d'arrivée</label>
+              <input class="input" type="text" id="rbEnd" autocomplete="off" placeholder="Ex: Barcelone">
+              <div class="rb-sug" id="rbEndSug"></div>
+            </div>
+            <div class="field">
+              <label id="rbDaysLabel" for="rbDays">Durée</label>
+              <input class="input" type="number" id="rbDays" value="7" min="2" max="30" step="1">
+            </div>
+            <div class="field">
+              <label id="rbStepsLabel" for="rbSteps">Nombre d'étapes (départ et arrivée inclus)</label>
+              <input class="input" type="number" id="rbSteps" min="3" step="1" placeholder="Auto">
+            </div>
+            <button class="btn btn-accent" type="button" id="rbGo">C'est parti</button>
+          </div>
+          <p id="rbHint" style="font-size:13px;color:var(--ink-soft);margin-top:10px"></p>
+          <p id="rbStepsWarn" style="display:none;font-size:12px;color:var(--accent);margin-top:8px;font-weight:600"></p>
+          <div style="margin-top:12px">
+            <label class="check"><input type="checkbox" id="rbLoopMode"><span id="rbLoopLabel">Circuit (retour au départ)</span></label>
+            <div id="rbZoneWrap" style="display:none;margin-top:8px">
+              <div id="rbZoneStatus" class="rb-zone-status"></div>
+              <div style="margin-top:4px"><a href="#" id="rbZoneEdit" class="rb-zone-edit">Modifier / effacer</a></div>
+            </div>
+            <details class="adv">
+              <summary class="adv-toggle"><span data-icon="sliders"></span><span id="advLabel">Options avancées</span><span data-icon="chevron"></span></summary>
+              <div class="adv-body">
+                <div class="field"><label id="rbMaxKmLabel" for="rbMaxKm">Km/jour max</label><input class="input" type="number" id="rbMaxKm" value="200" min="50" max="800" step="50"></div>
+                <div class="field"><label id="rbDetourLabel" for="rbDetour">Détour (km)</label><input class="input" type="number" id="rbDetour" value="50" min="0" max="200" step="10"></div>
+              </div>
+            </details>
+          </div>
+        </div>
+
+        <div class="module-panel" data-panel="places">
+          <div class="jump">
+            <h3 id="jpPlacesTitle"></h3>
+            <p id="jpPlacesText"></p>
+            <a class="btn btn-accent" id="jpPlacesBtn" href="/carte_builder.html?mode=expert"></a>
+          </div>
+        </div>
+
+        <div class="module-panel" data-panel="globe">
+          <div class="jump">
+            <h3 id="jpGlobeTitle"></h3>
+            <p id="jpGlobeText"></p>
+            <a class="btn btn-accent" id="jpGlobeBtn" href="/globe.html"></a>
+          </div>
+        </div>
+
+        <div class="module-panel" data-panel="lilia">
+<div id="lilia-box" dir="auto">
+  <div class="lilia-head">
+    <span class="lilia-spark">✨</span>
+    <p class="lilia-title" data-lilia="title"></p>
+  </div>
+  <div class="lilia-row">
+    <input id="lilia-input" type="text" autocomplete="off" />
+    <button id="lilia-go" type="button"></button>
+  </div>
+  <p id="lilia-status" class="lilia-status" hidden></p>
+  <p id="lilia-intro" class="lilia-intro" hidden></p>
+  <div id="lilia-results" class="lilia-results"></div>
+</div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== ASSISTANT LILIA ===== -->
+<div class="wrap">
+<!-- =========================================================================
+     ASSISTANT LILIA — boite de recherche conversationnelle
+     A coller dans index.html (et les pages statiques) la ou tu veux l'afficher,
+     par exemple juste sous le hero, avant la liste des itineraires.
+     - Utilise la variable globale currentLang si elle existe (sinon detecte).
+     - Appelle la fonction Netlify /.netlify/functions/recherche-itineraires
+     ========================================================================= -->
+
+<!-- Fenetre resultats Lilia (fermable) -->
+<div id="lilia-modal" role="dialog" aria-modal="true" aria-hidden="true">
+  <div class="lm-backdrop" data-lm-close></div>
+  <div class="lm-panel">
+    <div class="lm-head">
+      <div class="lm-titles">
+        <p class="lm-title" id="lm-title"></p>
+        <p class="lm-intro" id="lm-intro"></p>
+      </div>
+      <button type="button" class="lm-close" id="lm-close" aria-label="Fermer">&times;</button>
+    </div>
+    <div class="lm-grid" id="lm-grid"></div>
+  </div>
+</div>
+
+<style>
+#lilia-box{max-width:820px;margin:24px auto;padding:22px 24px;border:0;
+  border-radius:16px;background:linear-gradient(135deg,#113F7A,#0A2A57);
+  box-shadow:0 10px 34px rgba(10,42,87,.28);font-family:inherit}
+.lilia-head{display:flex;align-items:center;gap:10px;margin:0 0 14px}
+.lilia-spark{font-size:22px;line-height:1}
+.lilia-title{margin:0;font-size:18px;font-weight:700;color:#fff;letter-spacing:.1px}
+.lilia-row{display:flex;gap:10px}
+#lilia-input{flex:1;min-width:0;padding:13px 15px;border:1px solid rgba(255,255,255,.25);border-radius:10px;
+  font-size:15px;background:#fff;color:#1A1A2E}
+#lilia-input::placeholder{color:#8a93a3}
+#lilia-input:focus{outline:none;border-color:#C2410C;box-shadow:0 0 0 3px rgba(194,65,12,.25)}
+#lilia-go{flex:0 0 auto;padding:13px 22px;border:none;border-radius:10px;cursor:pointer;
+  font-size:15px;font-weight:700;color:#fff;background:#C2410C}
+#lilia-go:hover{background:#9A330A}
+#lilia-go:disabled{opacity:.6;cursor:default}
+.lilia-status{margin:14px 2px 0;font-size:13.5px;color:#dbe6f5}
+.lilia-intro{margin:14px 2px 4px;font-size:14px;color:#eef3fa;line-height:1.45}
+[dir="rtl"] #lilia-box{text-align:right}
+
+/* ===== FENETRE RESULTATS LILIA (fermable) ===== */
+#lilia-modal{position:fixed;inset:0;z-index:9999;display:none}
+#lilia-modal.open{display:block}
+#lilia-modal .lm-backdrop{position:absolute;inset:0;background:rgba(10,42,87,.55);backdrop-filter:blur(2px)}
+#lilia-modal .lm-panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:min(1100px,94vw);max-height:88vh;overflow-y:auto;background:#FAFBFC;border-radius:16px;
+  box-shadow:0 24px 70px rgba(10,42,87,.4);padding:22px 24px}
+#lilia-modal .lm-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin:0 0 14px}
+#lilia-modal .lm-titles{min-width:0}
+#lilia-modal .lm-title{margin:0;font-size:19px;font-weight:700;color:#113F7A}
+#lilia-modal .lm-intro{margin:6px 0 0;font-size:14px;color:#5C6470;line-height:1.45}
+#lilia-modal .lm-close{flex:0 0 auto;width:38px;height:38px;border:1px solid #E5E7EB;border-radius:10px;
+  background:#fff;color:#1A1A2E;font-size:20px;line-height:1;cursor:pointer}
+#lilia-modal .lm-close:hover{background:#EBF2FA;border-color:#C2410C;color:#C2410C}
+#lilia-modal .lm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+#lilia-modal .lc-why{margin:0;padding:10px 14px;font-size:13px;color:#5C6470;font-style:italic;
+  border-top:1px solid #E5E7EB;background:#F4F8FD}
+@media(max-width:560px){#lilia-modal .lm-panel{padding:16px}#lilia-modal .lm-grid{grid-template-columns:1fr}}
+</style>
+
+<script src="/js/ort-i18n-index.js"></script>
+<script>
+window.addEventListener('DOMContentLoaded', function(){
+  var LILIA_FOLDERS = ORT_I18N_INDEX.LILIA_FOLDERS;
+  var L = ORT_I18N_INDEX.L;
+
+  var lang=(typeof currentLang!=='undefined'&&L[currentLang])?currentLang:'fr';
+  var d=L[lang];
+  var box=document.getElementById('lilia-box');
+  if(lang==='ar') box.setAttribute('dir','rtl');
+  box.querySelector('[data-lilia="title"]').textContent=d.title;
+  var input=document.getElementById('lilia-input');
+  var exs=d.ex||[]; var exi=0;
+  if(exs.length){ input.placeholder=exs[0];
+    setInterval(function(){ exi=(exi+1)%exs.length; input.placeholder=exs[exi]; },2000);
+  }
+  var go=document.getElementById('lilia-go'); go.textContent=d.go;
+  var status=document.getElementById('lilia-status');
+  var intro=document.getElementById('lilia-intro');
+  var results=document.getElementById('lilia-results');
+
+  function setStatus(msg){ if(msg){status.textContent=msg;status.hidden=false;} else {status.hidden=true;} }
+  function setIntro(msg){ if(msg){intro.textContent=msg;intro.hidden=false;} else {intro.textContent='';intro.hidden=true;} }
+
+  // ----- Fenetre resultats -----
+  var modal=document.getElementById('lilia-modal');
+  var grid=document.getElementById('lm-grid');
+  var lmTitle=document.getElementById('lm-title');
+  var lmIntro=document.getElementById('lm-intro');
+
+  function openModal(){ modal.classList.add('open'); modal.setAttribute('aria-hidden','false'); document.body.style.overflow='hidden'; }
+  function closeModal(){ modal.classList.remove('open'); modal.setAttribute('aria-hidden','true'); document.body.style.overflow=''; }
+  document.getElementById('lm-close').addEventListener('click',closeModal);
+  modal.querySelector('[data-lm-close]').addEventListener('click',closeModal);
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&modal.classList.contains('open')) closeModal(); });
+
+  function escapeHtml(s){ return String(s||'').replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+
+  // Index du catalogue (deja en memoire) par slug, pour retrouver la photo
+  function catIndex(){
+    var map={};
+    var arr=(typeof allData!=='undefined'&&allData&&allData.length)?allData:[];
+    for(var i=0;i<arr.length;i++){ if(arr[i]&&arr[i].slug) map[arr[i].slug]=arr[i]; }
+    return map;
+  }
+
+  function fallbackCard(r,folder){
+    var meta=[r.country];
+    if(r.days) meta.push(r.days+' '+d.days);
+    var h='<a href="/'+folder+'/'+escapeHtml(r.slug)+'.html" class="card" target="_blank" rel="noopener">';
+    h+='<div class="card-body"><h3 class="card-title">'+escapeHtml(r.title||r.slug)+'</h3>';
+    h+='<div class="card-meta"><span>'+escapeHtml(meta.filter(Boolean).join('  \u00b7  '))+'</span></div></div>';
+    if(r.raison) h+='<p class="lc-why">'+escapeHtml(r.raison)+'</p>';
+    h+='</a>';
+    return h;
+  }
+
+  function render(list){
+    var folder=LILIA_FOLDERS[lang]||'itineraries';
+    var idx=catIndex();
+    var html='';
+    list.forEach(function(r){
+      var item=idx[r.slug];
+      if(item&&typeof buildCard==='function'){
+        var card=buildCard(item);
+        // ouvrir dans un nouvel onglet
+        card=card.replace('class="card">','class="card" target="_blank" rel="noopener">');
+        // retirer le badge meteo (script meteo non actif dans la fenetre)
+        card=card.replace(/<span class="card-meteo[^>]*>[^<]*<\/span>/,'');
+        // ajouter le pourquoi de Lilia avant la fermeture du lien
+        if(r.raison){
+          var cut=card.lastIndexOf('</a>');
+          card=card.slice(0,cut)+'<p class="lc-why">'+escapeHtml(r.raison)+'</p>'+card.slice(cut);
+        }
+        html+=card;
+      } else {
+        html+=fallbackCard(r,folder);
+      }
+    });
+    grid.innerHTML=html;
+    /* Les cartes de cette fenetre ne passent pas par l'observateur du catalogue :
+       on peint les photos tout de suite, sinon les fonds restent vides. */
+    if(typeof paintCard==='function'){
+      var _ph=grid.querySelectorAll('.card-photo');
+      for(var _i=0;_i<_ph.length;_i++){ paintCard(_ph[_i]); }
+    }
+    openModal();
+  }
+
+  var LH = ORT_I18N_INDEX.LH;
+
+  function search(){
+    var q=input.value.trim(); if(!q) return;
+    setIntro(null); setStatus(d.searching); go.disabled=true;
+    fetch('/.netlify/functions/recherche-itineraires',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({query:q,lang:lang})
+    })
+    .then(function(res){return res.json();})
+    .then(function(data){
+      go.disabled=false;
+      if(!data.success){ setStatus(d.err); return; }
+      if(!data.results||!data.results.length){ setStatus(data.intro||d.none); return; }
+      setStatus(null);
+      lmTitle.textContent=LH[lang]||LH.en;
+      lmIntro.textContent=data.intro||'';
+      lmIntro.style.display=data.intro?'':'none';
+      render(data.results);
+    })
+    .catch(function(){ go.disabled=false; setStatus(d.err); });
+  }
+
+  go.addEventListener('click',search);
+  input.addEventListener('keydown',function(e){ if(e.key==='Enter') search(); });
+});
+</script>
+
+</div>
+
+<!-- ===== BARRE D'OUTILS CATALOGUE ===== -->
+<div class="toolbar">
+  <div class="wrap">
+    <div class="toolbar-left">
+      <span class="result-count" id="resultsCount"></span>
+      <div class="active-filters" id="activeFilters" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+    </div>
+    <div class="toolbar-right">
+      <div class="viewtoggle" id="viewToggle" role="group" aria-label="Photos ou cartes">
+        <button type="button" id="vtPhoto" class="active" aria-pressed="true"><span data-icon="photo"></span><span id="vtPhotoLbl">Photos</span></button>
+        <button type="button" id="vtMap" aria-pressed="false"><span data-icon="map"></span><span id="vtMapLbl">Cartes</span></button>
+      </div>
+      <div class="viewtoggle" id="unitToggle" role="group" aria-label="Kilomètres ou miles">
+        <button type="button" id="utKm" aria-pressed="true">km</button>
+        <button type="button" id="utMi" aria-pressed="false">mi</button>
+      </div>
+      <!-- Filtre de langue : n apparait que si au moins 10 itineraires de la
+           page sont affiches en anglais faute de traduction. Masque en anglais. -->
+      <div class="viewtoggle" id="langToggle" role="group" style="display:none">
+        <button type="button" id="ltAll" class="active" aria-pressed="true"></button>
+        <button type="button" id="ltMine" aria-pressed="false"></button>
+      </div>
+      <select class="select sort-select" id="sortSelect" aria-label="Trier">
+        <option value="country" id="sortCountry">Tri par pays</option>
+        <option value="recent" id="sortRecent" selected>Plus récents</option>
+        <option value="days-asc" id="sortDaysAsc">Durée ↑</option>
+        <option value="days-desc" id="sortDaysDesc">Durée ↓</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<!-- ===== CATALOGUE ===== -->
+<main id="catalogue">
+  <div class="wrap">
+    <div id="mainContent">
+      <div class="loading" id="loadingMsg">
+        <div class="loading-spinner"></div>
+        <p id="loadingText">Chargement des itinéraires...</p>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ===== FOOTER ===== -->
+<!-- Footer injecté par ort-footer.js (légal + cookies + partenaire presse) -->
+<footer id="footer-legal"></footer>
+
+<!-- ===== MODALE CONTACT ===== -->
+<div class="modal" id="contactModal">
+  <div class="modal-card">
+    <button class="modal-close" type="button" id="contactClose" aria-label="Fermer"><span data-icon="x"></span></button>
+    <h2 id="contactTitle"></h2>
+    <p id="contactDesc"></p>
+    <div id="contactFormWrap" class="modal-form"></div>
+    <div id="contactStatus"></div>
+  </div>
+</div>
+
+<script>
+var LANG_FOLDERS = ORT_I18N_INDEX.LANG_FOLDERS;
+var LANG_META = ORT_I18N_INDEX.LANG_META;
+
+
+/* Country code -> flag emoji */
+var CC_FLAGS = {};
+(function(){
+  var A = 0x1F1E6;
+  for(var i=0;i<26;i++) for(var j=0;j<26;j++){
+    var code = String.fromCharCode(65+i) + String.fromCharCode(65+j);
+    CC_FLAGS[code] = String.fromCodePoint(A+i) + String.fromCodePoint(A+j);
+  }
+})();
+
+/* Country code -> country name : loaded from countries_index.json */
+var CC_NAMES = {};
+/* Theme list : loaded from themes_i18n.json */
+var THEMES_LIST = [];
+
+/* ========================================================
+   DETECT LANG from ?lang= param (default: fr)
+   ======================================================== */
+var currentLang = 'en';
+/* Petits textes de la page restes en dur en francais */
+var IX_TXT = {
+  weather: {fr:"Météo", en:"Weather", es:"Tiempo", it:"Meteo", pt:"Meteorologia", ar:"الطقس", nl:"Weer", de:"Wetter"},
+  pickStartCity: {fr:"Veuillez sélectionner une ville de départ dans la liste de suggestions.", en:"Please choose a starting city from the list of suggestions.", es:"Seleccione una ciudad de salida en la lista de sugerencias.", it:"Seleziona una città di partenza dall’elenco dei suggerimenti.", pt:"Selecione uma cidade de partida na lista de sugestões.", ar:"يرجى اختيار مدينة الانطلاق من قائمة الاقتراحات.", nl:"Kies een vertrekstad uit de lijst met suggesties.", de:"Bitte wähle eine Startstadt aus der Vorschlagsliste."},
+  loadError: {fr:"Erreur de chargement :", en:"Loading error:", es:"Error de carga:", it:"Errore di caricamento:", pt:"Erro de carregamento:", ar:"خطأ في التحميل:", nl:"Fout bij het laden:", de:"Fehler beim Laden:"},
+  retry: {fr:"Réessayer", en:"Try again", es:"Reintentar", it:"Riprova", pt:"Tentar novamente", ar:"إعادة المحاولة", nl:"Opnieuw proberen", de:"Erneut versuchen"},
+  unitToggle: {fr:"Kilomètres ou miles", en:"Kilometres or miles", es:"Kilómetros o millas", it:"Chilometri o miglia", pt:"Quilómetros ou milhas", ar:"كيلومترات أو أميال", nl:"Kilometers of mijlen", de:"Kilometer oder Meilen"}
+};
+function tIx(k){ var e = IX_TXT[k] || {}; return e[currentLang] || e.en || k; }
+(function(){
+  // 0. Page d'accueil d'une langue precise (index-fr.html, index-de.html...) :
+  //    la langue est celle du fichier, rien ne la change.
+  var fixe = document.documentElement.getAttribute('data-home-lang');
+  if(fixe && LANG_FOLDERS[fixe]) { currentLang = fixe; return; }
+
+  // 1. Paramètre URL ?lang=xx (priorité absolue)
+  var params = new URLSearchParams(location.search);
+  var p = params.get('lang');
+  if(p && LANG_FOLDERS[p]) { currentLang = p; return; }
+
+  // 2. Langue du navigateur (toutes les langues préférées)
+  var langs = navigator.languages || (navigator.language ? [navigator.language] : []);
+  for(var i=0;i<langs.length;i++){
+    var nav = langs[i].slice(0,2).toLowerCase();
+    if(LANG_FOLDERS[nav]) { currentLang = nav; return; }
+  }
+
+  // 3. Défaut : en (si langue non gérée)
+})();
+var t = LANG_META[currentLang];
+var langFolder = LANG_FOLDERS[currentLang];
+
+
+
+/* ========================================================
+   5 MODES D'ENTREE (onglets du module) — libelles i18n
+   ======================================================== */
+var T5 = ORT_I18N_INDEX.T5;
+
+window.ICON = {
+  search:'<svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>',
+  route:'<svg class="ico" viewBox="0 0 24 24"><circle cx="6" cy="19" r="2.4"/><circle cx="18" cy="5" r="2.4"/><path d="M8.4 19H14a3.5 3.5 0 0 0 0-7h-4a3.5 3.5 0 0 1 0-7h5.6"/></svg>',
+  star:'<svg class="ico" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg>',
+  check:'<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.4 2.4 4.6-5"/></svg>',
+  film:'<svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 9.5h18M8 5v14M16 5v14"/></svg>',
+  map:'<svg class="ico" viewBox="0 0 24 24"><path d="M9 4L3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4z"/><path d="M9 4v13M15 6.5v13"/></svg>',
+  photo:'<svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="10.5" r="1.8"/><path d="M21 16.5l-4.5-4-7 6.5"/></svg>',
+  sliders:'<svg class="ico" viewBox="0 0 24 24"><path d="M4 7h11M4 17h7"/><circle cx="18" cy="7" r="2.3"/><circle cx="14" cy="17" r="2.3"/></svg>',
+  chevron:'<svg class="ico" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>',
+  globe:'<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 2.5 15 0 18M12 3c-2.5 2.5-2.5 15 0 18"/></svg>',
+  x:'<svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  arrowUR:'<svg class="ico" viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg>',
+  pin:'<svg class="ico" viewBox="0 0 24 24"><path d="M12 21s7-6.3 7-11a7 7 0 1 0-14 0c0 4.7 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
+  compass:'<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>',
+  clock:'<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  flag:'<svg class="ico" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>',
+  ticket:'<svg class="ico" viewBox="0 0 24 24"><path d="M3.5 8A1.5 1.5 0 0 1 5 6.5h14A1.5 1.5 0 0 1 20.5 8v2.5a1.5 1.5 0 0 0 0 3V16a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 16v-2.5a1.5 1.5 0 0 0 0-3z"/><path d="M14.5 7v1.5M14.5 11.25v1.5M14.5 15.5V17"/></svg>'
+};
+/* ========================================================
+   TRADUCTIONS ADDITIONNELLES (refonte) — fusionnées à LANG_META
+   NB : traductions ar à faire relire par un locuteur natif.
+   ======================================================== */
+var LANG_EXTRA = ORT_I18N_INDEX.LANG_EXTRA;
+var T2 = LANG_EXTRA[currentLang] || LANG_EXTRA.en;
+t.noResultsTitle = T2.noResultsTitle;
+t.noResultsText = T2.noResultsText;
+t.noResultsBtn = T2.noResultsBtn;
+
+/* i18n : filtre distance + champ étapes */
+var LANG_EXTRA2 = ORT_I18N_INDEX.LANG_EXTRA2;
+var T3 = LANG_EXTRA2[currentLang] || LANG_EXTRA2.en;
+
+/* Unités : miles si la région du navigateur les utilise (US, GB, LR, MM), km sinon.
+   Affichage seulement : données et paramètres URL restent en km. */
+var USE_MILES = (function(){
+  /* 1. Préférence enregistrée par le commutateur km/mi */
+  try{
+    var saved = localStorage.getItem('ort_unit');
+    if(saved === 'mi') return true;
+    if(saved === 'km') return false;
+  }catch(e){}
+  /* 2. Sinon : seule la langue PRINCIPALE du navigateur compte
+     (en-US est presque toujours présent en langue de secours). */
+  var primary = (navigator.languages && navigator.languages[0]) || navigator.language || '';
+  var m = /-([A-Za-z]{2})\b/.exec(primary);
+  var r = m ? m[1].toUpperCase() : '';
+  return r==='US' || r==='GB' || r==='LR' || r==='MM';
+})();
+function fmtDist(km){
+  if(USE_MILES) return Math.round((km||0)*0.621371).toLocaleString() + ' mi';
+  return (km||0).toLocaleString() + ' ' + t.km;
+}
+/* Tranches du filtre distance : bornes en km, libellés selon l'unité */
+var DIST_RANGES = [
+  {val:'0-200',    km:[null,200],  mi:[null,125]},
+  {val:'201-400',  km:[201,400],   mi:[125,250]},
+  {val:'401-600',  km:[401,600],   mi:[250,375]},
+  {val:'601-1000', km:[601,1000],  mi:[375,620]},
+  {val:'1001-99999',km:[1000,null],mi:[620,null]}
+];
+function distRangeLabel(r){
+  var u = USE_MILES ? 'mi' : 'km';
+  var b = USE_MILES ? r.mi : r.km;
+  if(b[0]===null) return T3.distUnder.replace('{x}', b[1].toLocaleString() + ' ' + u);
+  if(b[1]===null) return T3.distOver.replace('{x}', b[0].toLocaleString() + ' ' + u);
+  return b[0].toLocaleString() + '-' + b[1].toLocaleString() + ' ' + u;
+}
+function distFilterLabel(val){
+  for(var i=0;i<DIST_RANGES.length;i++) if(DIST_RANGES[i].val===val) return distRangeLabel(DIST_RANGES[i]);
+  return val;
+}
+
+/* ========================================================
+   APPLY i18n (nouvelle structure)
+   ======================================================== */
+document.documentElement.lang = currentLang;
+if(currentLang === 'ar') document.documentElement.dir = 'rtl';
+(function(){
+  var META = ORT_I18N_INDEX.PAGE_META;
+  var m = META[currentLang] || META.en;
+  document.getElementById('pageTitle').textContent = m.title;
+  var md = document.getElementById('metaDesc');
+  if(md) md.setAttribute('content', m.desc);
+})();
+
+/* Langue : c'est /js/ort-header.js qui affiche le selecteur. */
+
+document.getElementById('heroSub').textContent = T2.lede;
+(function(){
+  var ARGS = ORT_I18N_INDEX.ARGS;
+  var el = document.getElementById('heroArgs');
+  if(el) el.textContent = ARGS[currentLang] || ARGS.en;
+})();
+document.getElementById('searchInput').placeholder = t.searchPh;
+document.getElementById('desktopValidateBtn').textContent = T2.searchBtn;
+document.getElementById('loadingText').textContent = t.loading;
+
+document.getElementById('rbStartLabel').textContent = t.startCity;
+document.getElementById('rbEndLabel').textContent = t.endCity;
+document.getElementById('rbDaysLabel').textContent = t.duration;
+document.getElementById('rbMaxKmLabel').textContent = t.maxKmLabel || 'Km/j max';
+document.getElementById('rbDetourLabel').textContent = t.detour;
+document.getElementById('rbLoopLabel').textContent = t.loop;
+document.getElementById('rbGo').textContent = T2.goBtn;
+document.getElementById('rbHint').textContent = T2.genHint;
+document.getElementById('advLabel').textContent = T2.advanced;
+document.getElementById('rbStepsLabel').textContent = T3.stepsLabel;
+document.getElementById('rbSteps').placeholder = T3.stepsAuto;
+
+var _stl = document.getElementById('statTripsLabel'); if(_stl) _stl.textContent = (T5[currentLang]||T5.en).tripsLbl;
+document.getElementById('statCountriesLabel').textContent = t.countries;
+document.getElementById('statPlacesLabel').textContent = t.placesLabel;
+document.getElementById('statVisitsLabel').textContent = t.visitsLabel;
+document.getElementById('statActivitiesLabel').textContent = t.activitiesLabel;
+
+document.getElementById('sortCountry').textContent = t.sortCountry;
+document.getElementById('sortRecent').textContent = t.sortRecent;
+document.getElementById('sortDaysAsc').textContent = t.sortDaysAsc;
+document.getElementById('sortDaysDesc').textContent = t.sortDaysDesc;
+document.getElementById('vtPhotoLbl').textContent = T2.photosLbl;
+document.getElementById('vtMapLbl').textContent = T2.mapsLbl;
+
+/* "Vos voyages" est desormais dans la barre commune, Contact dans le footer. */
+document.getElementById('contactTitle').textContent = t.contactTitle;
+document.getElementById('contactDesc').textContent = t.contactDesc;
+
+
+/* ========================================================
+   Icônes SVG inline (data-icon)
+   ======================================================== */
+function injectIcons(root){
+  var els = (root||document).querySelectorAll('[data-icon]');
+  for(var i=0;i<els.length;i++){
+    var name = els[i].getAttribute('data-icon');
+    if(window.ICON[name]) els[i].innerHTML = window.ICON[name];
+  }
+}
+injectIcons();
+
+/* ========================================================
+   Entrées secondaires du hero (carte / lieux)
+   ======================================================== */
+(function(){
+  var grid = document.getElementById('actionGrid'); if(!grid) return;
+  var html = '';
+  for(var i=0;i<T2.entries.length;i++){
+    var c = T2.entries[i];
+    var dest = c.href;
+    var join = dest.indexOf('?') === -1 ? '?' : '&';
+    html += '<a class="hero-entry" href="/' + dest + join + 'lang=' + currentLang + '">';
+    html += '<span class="ei">' + window.ICON[c.icon] + '</span>';
+    html += '<span class="et"><b>' + c.label + '</b><span>' + c.sub + '</span></span>';
+    html += '<span class="go">' + window.ICON.arrowUR + '</span>';
+    html += '</a>';
+  }
+  grid.innerHTML = html;
+})();
+
+/* ========================================================
+   Onglets du module
+   ======================================================== */
+(function(){
+  var L5 = T5[currentLang] || T5.en;
+
+  /* Titre, accroche et libelles des 5 entrees */
+  var h1 = document.getElementById('heroTitle'); if(h1) h1.textContent = L5.h1;
+  var sub = document.getElementById('heroSub'); if(sub) sub.textContent = L5.lede;
+  var keys = ['search','generate','places','globe','lilia'];
+  for(var k=0;k<keys.length;k++){
+    var key = keys[k];
+    var lbl = document.querySelector('[data-tab-lbl="' + key + '"]');
+    var s2  = document.querySelector('[data-tab-sub="' + key + '"]');
+    if(lbl) lbl.textContent = L5.tabs[key][0];
+    if(s2)  s2.textContent  = L5.tabs[key][1];
+  }
+  var critIds = ['critSearchLbl','critCountryLbl','critThemeLbl','critDurationLbl','critDistanceLbl'];
+  for(var q=0;q<critIds.length;q++){
+    var ce = document.getElementById(critIds[q]);
+    if(ce && L5.crit) ce.textContent = L5.crit[q];
+  }
+  var ids = [['jpPlacesTitle','placesTitle'],['jpPlacesText','placesText'],['jpPlacesBtn','placesBtn'],
+             ['jpGlobeTitle','globeTitle'],['jpGlobeText','globeText'],['jpGlobeBtn','globeBtn']];
+  for(var i=0;i<ids.length;i++){
+    var el = document.getElementById(ids[i][0]);
+    if(el) el.textContent = L5[ids[i][1]];
+  }
+  var pb = document.getElementById('jpPlacesBtn');
+  if(pb) pb.href = '/carte_builder.html?mode=expert&lang=' + currentLang;
+  var gb = document.getElementById('jpGlobeBtn');
+  if(gb) gb.href = '/globe.html?lang=' + currentLang;
+
+  /* Bascule des panneaux */
+  var tabs = document.querySelectorAll('.module-tab');
+  var panels = document.querySelectorAll('.module-panel');
+  function show(which){
+    for(var a=0;a<tabs.length;a++){
+      tabs[a].setAttribute('aria-selected', tabs[a].getAttribute('data-tab') === which ? 'true' : 'false');
+    }
+    for(var b=0;b<panels.length;b++){
+      panels[b].classList.toggle('is-active', panels[b].getAttribute('data-panel') === which);
+    }
+    if(which === 'lilia'){
+      var li = document.getElementById('lilia-input');
+      if(li && window.matchMedia('(min-width:881px)').matches) li.focus();
+    }
+  }
+  for(var c=0;c<tabs.length;c++){
+    (function(btn){
+      btn.addEventListener('click', function(e){ e.preventDefault(); show(btn.getAttribute('data-tab')); });
+    })(tabs[c]);
+  }
+})();
+
+/* ========================================================
+   Construction du formulaire de contact (restylé)
+   ======================================================== */
+(function(){
+  var fw = document.getElementById('contactFormWrap');
+  var html = '';
+  html += '<div class="field"><label for="cName">' + t.contactName + '</label><input class="input" type="text" id="cName" required></div>';
+  html += '<div class="field"><label for="cEmail">' + t.contactEmail + '</label><input class="input" type="email" id="cEmail" required></div>';
+  html += '<div class="field"><label for="cSubject">' + t.contactSubject + '</label><input class="input" type="text" id="cSubject" required></div>';
+  html += '<div class="field"><label for="cMessage">' + t.contactMessage + '</label><textarea class="input" id="cMessage" style="height:90px;padding:10px 14px;resize:vertical" required></textarea></div>';
+  html += '<button type="submit" class="btn btn-accent btn-block" id="cSend">' + t.contactSend + '</button>';
+  fw.innerHTML = html;
+})();
+
+/* Contact : le lien du footer et l'ancre #footer-legal ouvrent la fenetre. */
+document.addEventListener('click', function(e){
+  var a = e.target.closest && e.target.closest('a[href$="#footer-legal"], a[href="#footer-legal"]');
+  if(!a) return;
+  e.preventDefault();
+  document.getElementById('contactModal').classList.add('active');
+});
+document.getElementById('contactClose').addEventListener('click', function(){
+  document.getElementById('contactModal').classList.remove('active');
+});
+document.getElementById('contactModal').addEventListener('click', function(e){
+  if(e.target === this) this.classList.remove('active');
+});
+
+/* Nav Actualités / Presse / Partenaires (i18n) → ouvre news.html sur le bon onglet */
+(function(){
+  var NAV = ORT_I18N_INDEX.NAV;
+  var L = NAV[currentLang] || NAV.en;
+  ['news','press','partners'].forEach(function(tab){
+    var el = document.getElementById('nav' + tab.charAt(0).toUpperCase() + tab.slice(1));
+    if(!el) return;
+    el.textContent = L[tab];
+    el.href = 'news.html?lang=' + currentLang + '&tab=' + tab;
+  });
+})();
+
+/* Les liens Catalogue / Actualites / Blog viennent de la barre commune. */
+
+/* Le menu de langue est gere par /js/ort-header.js. */
+
+/* Contact form submit via EmailJS */
+document.getElementById('cSend').addEventListener('click', function(e){
+  e.preventDefault();
+  var name = document.getElementById('cName').value.trim();
+  var email = document.getElementById('cEmail').value.trim();
+  var subject = document.getElementById('cSubject').value.trim();
+  var message = document.getElementById('cMessage').value.trim();
+  if(!name || !email || !subject || !message) return;
+  var btn = this;
+  btn.disabled = true; btn.textContent = '...';
+  fetch('https://api.emailjs.com/api/v1.0/email/send', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({service_id:'service_9bdqzog',template_id:'template_f1eynm7',user_id:'ofOAMANfqdxM-tQsH',template_params:{name:name,email:email,title:subject,message:message}})
+  }).then(function(r){
+    if(!r.ok) throw new Error('HTTP ' + r.status);
+    var st = document.getElementById('contactStatus');
+    st.style.display = 'block'; st.style.background = '#d4edda'; st.style.color = '#155724';
+    st.textContent = t.contactSuccess;
+    document.getElementById('contactFormWrap').style.display = 'none';
+  }).catch(function(err){
+    var st = document.getElementById('contactStatus');
+    st.style.display = 'block'; st.style.background = '#f8d7da'; st.style.color = '#721c24';
+    st.textContent = t.contactError + ' (' + err.message + ')';
+    btn.disabled = false; btn.textContent = t.contactSend;
+  });
+});
+
+
+/* Lang dropdown */
+(function(){
+  var dd = document.getElementById('langDropdown');
+  if(!dd) return; /* menu maison retire : la barre commune s'en charge */
+  var html = '';
+  var keys = Object.keys(LANG_FOLDERS);
+  /* Build base URL preserving other params like ?filter= */
+  var params = new URLSearchParams(location.search);
+  for(var i=0;i<keys.length;i++){
+    var k = keys[i];
+    var m = LANG_META[k];
+    var cls = k === currentLang ? ' active' : '';
+    params.set('lang', k);
+    var href = location.pathname + '?' + params.toString();
+    html += '<a href="' + href + '" class="lang-option' + cls + '"><span>' + m.flag + '</span> ' + m.name + '</a>';
+  }
+  dd.innerHTML = html;
+})();
+
+
+
+/* Canonical */
+/* Adresse de reference : elle est ecrite en dur dans l en-tete de chaque fichier
+   (index.html pour l anglais, index-fr.html, index-de.html... pour les autres langues).
+   Rien ne la modifie ici : les robots lisent ainsi la meme adresse avant et apres le chargement. */
+
+/* ========================================================
+   ROUTE BUILDER
+   ======================================================== */
+(function(){
+  var API = (location.hostname==='localhost'||location.hostname==='127.0.0.1') ? 'http://localhost:3031' : '/.netlify/functions';
+  window.ORT_API = API;
+  var startCity=null, endCity=null, timer=null;
+  function debounce(fn,ms){return function(){clearTimeout(timer);timer=setTimeout(fn,ms)}}
+  function search(q,cb){if(!q||q.length<2)return;fetch(API+'/citysearch?q='+encodeURIComponent(q)+'&lang='+currentLang+'&limit=5').then(function(r){return r.json()}).then(function(d){cb(d.items||[])}).catch(function(){cb([])})}
+  function showSug(sugEl,items,cb){
+    if(!items.length){sugEl.style.display='none';return}
+    var html='';
+    for(var i=0;i<items.length;i++){
+      var it = items[i];
+      // Détails additionnels pour distinguer les homonymes (région, admin, etc.)
+      var detail = it.admin1 || it.region || it.state || it.department || '';
+      var cc = it.countryCode || it.cc || '';
+      var sub = [detail, cc].filter(Boolean).join(' · ');
+      html+='<div data-i="'+i+'" title="lat:'+(it.lat||'?')+' lon:'+(it.lon||it.lng||'?')+'">'
+        +'<strong>'+it.name+'</strong>'
+        +(sub ? ' <small style="color:#888">'+sub+'</small>' : '')
+        +'</div>';
+    }
+    sugEl.innerHTML=html;sugEl.style.display='block';
+    var divs=sugEl.querySelectorAll('div');
+    for(var j=0;j<divs.length;j++){
+      (function(idx){divs[idx].onclick=function(){
+        console.log('[CITY] Sélection:', items[idx].name, 'lat='+items[idx].lat, 'lon='+(items[idx].lon||items[idx].lng), 'admin='+(items[idx].admin1||items[idx].region||'?'));
+        cb(items[idx]);
+        sugEl.style.display='none';
+      }})(j);
+    }
+  }
+  var s=document.getElementById('rbStart'),e=document.getElementById('rbEnd');
+  var sSug=document.getElementById('rbStartSug'),eSug=document.getElementById('rbEndSug');
+  if(s)s.addEventListener('input',debounce(function(){startCity=null;window.startCity=null;search(s.value,function(items){showSug(sSug,items,function(c){startCity=c;window.startCity=c;s.value=c.name})})},300));
+  if(e)e.addEventListener('input',debounce(function(){endCity=null;window.endCity=null;search(e.value,function(items){showSug(eSug,items,function(c){endCity=c;window.endCity=c;e.value=c.name})})},300));
+  var loopCb=document.getElementById('rbLoopMode'),endCont=document.getElementById('rbEndContainer');
+  if(loopCb&&endCont){loopCb.addEventListener('change',function(){endCont.style.display=loopCb.checked?'none':'block'})}
+  document.getElementById('rbGo').addEventListener('click',function(){
+    // Synchroniser la variable locale avec window.startCity (la modale peut l'avoir mise à jour)
+    if (window.startCity && (!startCity || startCity.name !== window.startCity.name)) startCity = window.startCity;
+    if (window.endCity && (!endCity || endCity.name !== window.endCity.name)) endCity = window.endCity;
+    var sv=s?s.value.trim():'',ev=e?e.value.trim():'',isLoop=loopCb&&loopCb.checked;
+    if(!sv){s.focus();return}if(!isLoop&&!ev){e.focus();return}
+    var fs=startCity||{name:sv},fe=isLoop?fs:(endCity||{name:ev});
+    // Sécurité : si on n'a pas de coords pour le départ, on bloque
+    if (!fs.lat || !fs.lon) {
+      alert(tIx('pickStartCity'));
+      s.focus();
+      return;
+    }
+    console.log('[GENERATE] Départ:', fs.name, fs.lat, fs.lon);
+    var p='from=builder&startName='+encodeURIComponent(fs.name)+'&startLat='+(fs.lat||'')+'&startLon='+(fs.lon||'')+'&startCC='+(fs.countryCode||'')+'&endName='+encodeURIComponent(fe.name)+'&endLat='+(fe.lat||'')+'&endLon='+(fe.lon||'')+'&endCC='+(fe.countryCode||'')+'&maxKm='+(document.getElementById('rbMaxKm').value||200)+'&detour='+(document.getElementById('rbDetour').value||50)+'&days='+document.getElementById('rbDays').value+'&lang='+currentLang;
+    if(isLoop)p+='&loop=1';
+    var stepsEl=document.getElementById('rbSteps');
+    if(stepsEl){
+      var stepsVal=parseInt(stepsEl.value,10);
+      if(!isNaN(stepsVal)&&stepsVal>0){p+='&steps='+stepsVal;}
+    }
+    // Ajouter la zone dessinée si définie (mode Circuit uniquement)
+    if(isLoop && window._rbZone && window._rbZone.polygon){
+      // Encode le polygone en lat1,lon1;lat2,lon2;... (4 décimales pour rester court)
+      var polyStr = window._rbZone.polygon.map(function(pt){
+        return pt[0].toFixed(4) + ',' + pt[1].toFixed(4);
+      }).join(';');
+      p+='&zonePolygon=' + encodeURIComponent(polyStr);
+    }
+    this.textContent='\u23F3';this.disabled=true;
+    setTimeout(function(){location.href='/roadtrip_detail.html?'+p},400);
+  });
+  // Restaurer le bouton "Générer" si on revient en arrière (cache navigateur)
+  var rbGoBtn = document.getElementById('rbGo');
+  if (rbGoBtn) {
+    var rbGoOriginalLabel = rbGoBtn.textContent;
+    window.addEventListener('pageshow', function(){
+      rbGoBtn.disabled = false;
+      rbGoBtn.textContent = rbGoOriginalLabel;
+      // Reset complet de la zone et de la case Circuit au retour arrière :
+      // l'utilisateur doit redessiner explicitement, sinon une ancienne zone (ex GB)
+      // serait renvoyée alors qu'il fait un autre voyage.
+      window._rbZone = null;
+      window._rbZoneCenter = null;
+      var zw = document.getElementById('rbZoneWrap');
+      if (zw) zw.style.display = 'none';
+      var lc = document.getElementById('rbLoopMode');
+      if (lc) {
+        lc.checked = false;
+        // Réafficher la ville d'arrivée si elle avait été masquée
+        var ec = document.getElementById('rbEndContainer');
+        if (ec) ec.style.display = 'block';
+      }
+    });
+  }
+  document.addEventListener('click',function(ev){
+    if(!ev.target.closest('.rb-field')){sSug.style.display='none';eSug.style.display='none'}
+  });
+})();
+
+
+var allData = [];
+var filteredData = [];
+
+function getCountryName(cc){
+  var upper = cc.toUpperCase();
+  if(CC_NAMES[upper] && CC_NAMES[upper][currentLang]) return CC_NAMES[upper][currentLang];
+  /* Fallback for weird codes like "es", "it", "gr", "val-de-marne-10-jours" */
+  var FALLBACK = {'es':'Espagne','it':'Italie','gr':'Gr\u00e8ce','val-de-marne-10-jours':'France'};
+  if(FALLBACK[cc]) return FALLBACK[cc];
+  return cc;
+}
+
+function getFlag(cc){
+  var upper = cc.toUpperCase();
+  if(upper.length === 2 && CC_FLAGS[upper]) return CC_FLAGS[upper];
+  /* Fallback for non-standard codes */
+  var FB = {'es':'ES','it':'IT','gr':'GR','val-de-marne-10-jours':'FR'};
+  if(FB[cc] && CC_FLAGS[FB[cc]]) return CC_FLAGS[FB[cc]];
+  return '\u{1F30D}';
+}
+
+/* Drapeau en IMAGE pour les cartes : Windows n affiche pas les drapeaux emoji
+   et ecrit "NL" a la place, ce qui doublait le badge pays. */
+function getFlagImg(cc){
+  var c = normalizeCC(cc || '');
+  if(/^[A-Z]{2}$/.test(c) && c !== 'EA'){
+    return '<img src="https://flagcdn.com/w40/' + c.toLowerCase() + '.png" alt="" loading="lazy" onerror="this.parentNode.textContent=\'\\u{1F30D}\'">';
+  }
+  return '\u{1F30D}';
+}
+
+function normalizeCC(cc){
+  var MAP = {'es':'ES','it':'IT','gr':'GR','val-de-marne-10-jours':'FR'};
+  if(MAP[cc]) return MAP[cc];
+  return cc.toUpperCase();
+}
+
+
+/* CC fallback map for photos_lieux lookup */
+var CC_PHOTO_FALLBACK = {'EA':'KE','val-de-marne-10-jours':'FR'};
+
+/* Compteur global : combien de fois chaque clé (ex: "AE::abu-dhabi") a déjà été servie.
+   Permet de donner des photos différentes à des itins qui partagent le même 1er lieu. */
+var PHOTO_USAGE = {};
+
+/* Date de derniere mise a jour de chaque photo, remplie au chargement du
+   fichier photos_lieux.json. Sert a rafraichir les photos remplacees. */
+var PHOTO_VERSIONS = {};
+function buildPhotoVersions(photosDb){
+  if(!photosDb) return;
+  var cles = Object.keys(photosDb);
+  for(var i=0;i<cles.length;i++){
+    var e = photosDb[cles[i]];
+    if(!e || typeof e !== 'object') continue;
+    var maj = (e.r2_updated || '').replace(/[^0-9]/g,'').slice(0,12);
+    if(!maj) continue;
+    var listes = [e.photos || []];
+    var sel = e.selections_by_itin || {};
+    var sk = Object.keys(sel);
+    for(var s=0;s<sk.length;s++){
+      if(sel[sk[s]] && sel[sk[s]].photos) listes.push(sel[sk[s]].photos);
+    }
+    for(var l=0;l<listes.length;l++){
+      var liste = listes[l] || [];
+      for(var p=0;p<liste.length;p++){
+        var it = liste[p];
+        var u = (it && typeof it === 'object') ? it.url : it;
+        if(u && !PHOTO_VERSIONS[u]) PHOTO_VERSIONS[u] = maj;
+      }
+    }
+  }
+}
+
+/* Index "nom du lieu" -> cles photos de tous les pays ("nice" -> ["FR::nice"]). Calcule une fois. */
+var _photoSlugIdx = null, _photoSlugDb = null;
+function photoKeysBySlug(photosDb){
+  if(_photoSlugIdx && _photoSlugDb === photosDb) return _photoSlugIdx;
+  var m = {};
+  var all = Object.keys(photosDb);
+  for(var i=0;i<all.length;i++){
+    var e = photosDb[all[i]];
+    if(!e || !e.photos || !e.photos.length) continue;
+    var p = all[i].indexOf('::');
+    if(p < 0) continue;
+    var s = all[i].substring(p + 2);
+    (m[s] = m[s] || []).push(all[i]);
+  }
+  _photoSlugIdx = m; _photoSlugDb = photosDb;
+  return m;
+}
+
+function findPhoto(item, photosDb){
+  if(!photosDb) return '';
+  var cc = item.cc.toUpperCase();
+  if(CC_PHOTO_FALLBACK[item.cc]) cc = CC_PHOTO_FALLBACK[item.cc];
+  var search = item.search || '';
+  /* Find the CC marker in search field, then extract place words after it */
+  var idx = search.indexOf(' ' + item.cc.toUpperCase() + ' ');
+  if(idx === -1) idx = search.indexOf(' ' + item.cc + ' ');
+  if(idx < 0) return '';
+  var after = search.substring(idx).replace(/^\s*\S+\s+/, '');
+  var words = after.split(/\s+/);
+  /* Certains itineraires ont le code pays repete dans le champ search
+     ("... Lucanes it it melfi venosa"). On saute ces repetitions, sinon le
+     premier mot de lieu serait "it" et aucune cle ne correspondrait. */
+  var ccLow = (item.cc || '').toLowerCase();
+  while(words.length > 1 && words[0].toLowerCase() === ccLow) words.shift();
+  /* Nom du 1er lieu : on essaie du plus long au plus court (jusqu a 12 mots,
+     "San Francisco Museum Of Modern Art, CA" en fait 7).
+     D abord dans le pays de l itineraire, puis dans les autres pays
+     (itineraire IT qui part de Nice -> FR::nice). */
+  var maxLen = Math.min(words.length, 12);
+  var keys = [];
+  for(var len=maxLen; len>=1; len--) keys.push(cc + '::' + words.slice(0,len).join('-'));
+  var autres = photoKeysBySlug(photosDb);
+  for(var len2=maxLen; len2>=1; len2--){
+    var ks = autres[words.slice(0,len2).join('-')] || [];
+    for(var k2=0;k2<ks.length;k2++) if(keys.indexOf(ks[k2]) === -1) keys.push(ks[k2]);
+  }
+  for(var ki=0; ki<keys.length; ki++){
+    var key = keys[ki];
+    if(photosDb[key] && photosDb[key].photos && photosDb[key].photos.length){
+      var entry = photosDb[key];
+      /* COUPLE lieu+itin : si CET itin a une selection validee, on prend SA photo
+         (la principale d'abord), sinon le pool commun avec la rotation habituelle. */
+      var itinId = item.itin_id || item.id || '';
+      var selMap = entry.selections_by_itin;
+      if(itinId && selMap && selMap[itinId] && selMap[itinId].done && selMap[itinId].photos && selMap[itinId].photos.length){
+        var selPhotos = selMap[itinId].photos;
+        for(var pi=0; pi<selPhotos.length; pi++){
+          if(selPhotos[pi] && selPhotos[pi].is_primary && selPhotos[pi].url) return selPhotos[pi].url;
+        }
+        var sp = selPhotos[0];
+        if(typeof sp === 'string') return sp;
+        if(sp && sp.url) return sp.url;
+      }
+      var photos = entry.photos;
+      /* Tourne sur les photos dispo : 1er itin → photos[0], 2e → photos[1], etc.
+         Si plus d'itins que de photos, on reboucle (modulo). */
+      var usedIdx = (PHOTO_USAGE[key] || 0) % photos.length;
+      PHOTO_USAGE[key] = (PHOTO_USAGE[key] || 0) + 1;
+      var p = photos[usedIdx];
+      if(typeof p === 'string') return p;
+      if(p && p.url) return p.url;
+      return '';
+    }
+  }
+  return '';
+}
+
+
+function animateCounters(nodes, targets, duration){
+  var easeOutCubic = function(t){ return 1 - Math.pow(1 - t, 3); };
+  /* Part de la valeur deja affichee (repli en dur), jamais de 0 visible.
+     N'anime que si la cible differe du repli. */
+  var froms = nodes.map(function(el){
+    return parseInt((el.textContent || '0').replace(/[^0-9]/g, ''), 10) || 0;
+  });
+  var changed = false;
+  for(var c=0;c<nodes.length;c++){ if(froms[c] !== targets[c]) changed = true; }
+  if(!changed){
+    nodes.forEach(function(el, i){ el.textContent = targets[i].toLocaleString(); });
+    return;
+  }
+  var start = performance.now();
+  function frame(now){
+    var p = Math.min(1, (now - start) / duration);
+    var e = easeOutCubic(p);
+    nodes.forEach(function(el, i){
+      el.textContent = Math.round(froms[i] + (targets[i] - froms[i]) * e).toLocaleString();
+    });
+    if(p < 1) requestAnimationFrame(frame);
+    else nodes.forEach(function(el, i){ el.textContent = targets[i].toLocaleString(); });
+  }
+  requestAnimationFrame(frame);
+}
+
+
+/* ========================================================
+   RECHERCHE TOLERANTE
+   - ignore les accents ("edimbourg" trouve "Édimbourg")
+   - les mots peuvent etre dans n importe quel ordre
+   - connait les noms des villes dans toutes les langues
+     ("Edimbourg", "Edimburgo", "إدنبرة" trouvent "edinburgh")
+     grace au fichier /data/city-aliases.json (charge a la 1re recherche)
+   ======================================================== */
+var CITY_ALIASES = null, CITY_ALIASES_LOADING = false;
+function loadCityAliases(){
+  if(CITY_ALIASES || CITY_ALIASES_LOADING) return;
+  CITY_ALIASES_LOADING = true;
+  fetch('/data/city-aliases.json')
+    .then(function(r){ return r.ok ? r.json() : {}; })
+    .then(function(a){ CITY_ALIASES = a || {}; if(getSearchValue().trim()) applyFilters(); })
+    .catch(function(){ CITY_ALIASES = {}; });
+}
+function normTxt(s){
+  return String(s || '').toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+}
+function aliasOf(t){ return (CITY_ALIASES && CITY_ALIASES[t]) || []; }
+/* Petits mots ignores quand on cherche mot par mot */
+var SEARCH_STOP = {};
+('de du des la le les en et au aux un une pour avec sur dans par ' +
+ 'the of in and to an for with on at ' +
+ 'el los las del por con una ' +
+ 'il lo gli di della per ' +
+ 'os as do da dos das em com um uma ' +
+ 'der die das und im mit von zu ' +
+ 'het een van met naar ' +
+ 'road trip roadtrip circuit voyage itineraire itinerary jours jour days day dias giorni tage dagen semaine semaines week weeks')
+ .split(' ').forEach(function(w){ SEARCH_STOP[w] = 1; });
+
+var _sqCache = { q: null, terms: null };
+function searchTerms(query){
+  if(_sqCache.q === query && _sqCache.alias === !!CITY_ALIASES) return _sqCache.terms;
+  var qn = normTxt(query);
+  var words = qn ? qn.split(' ') : [];
+  var groups = [];
+  for(var i = 0; i < words.length; ){
+    var done = false;
+    /* groupes de 3 puis 2 mots qui forment un nom de ville connu ("la haye", "san francisco") */
+    for(var n = 3; n >= 2 && !done; n--){
+      if(i + n > words.length) continue;
+      var ng = words.slice(i, i + n).join(' ');
+      var al = aliasOf(ng);
+      if(al.length){ groups.push({ text: ng, canon: al }); i += n; done = true; }
+    }
+    if(done) continue;
+    var w = words[i]; i++;
+    if(w.length < 2 || SEARCH_STOP[w] || /^\d+$/.test(w)) continue;
+    groups.push({ text: w, canon: w.length >= 5 ? aliasOf(w) : [] });
+  }
+  var terms = { phrase: qn, whole: qn.length >= 4 ? aliasOf(qn) : [], groups: groups };
+  _sqCache = { q: query, alias: !!CITY_ALIASES, terms: terms };
+  return terms;
+}
+function hasCanon(hay, list){
+  for(var k = 0; k < list.length; k++){ if(hay.indexOf(' ' + list[k] + ' ') !== -1) return true; }
+  return false;
+}
+function searchMatch(d, countryName, query){
+  loadCityAliases();
+  var t = searchTerms(query);
+  if(!t.phrase) return true;
+  if(!d._hay) d._hay = ' ' + normTxt((d.search || '') + ' ' + d.title + ' ' + countryName) + ' ';
+  var hay = d._hay;
+  if(hay.indexOf(' ' + t.phrase) !== -1) return true; /* phrase telle quelle (debut de mot : "rome" ne trouve pas "drome") */
+  if(hasCanon(hay, t.whole)) return true;             /* phrase = nom de ville dans une autre langue */
+  if(!t.groups.length) return false;
+  for(var g = 0; g < t.groups.length; g++){            /* chaque mot doit etre trouve */
+    var gr = t.groups[g];
+    if(hay.indexOf(' ' + gr.text) === -1 && !hasCanon(hay, gr.canon)) return false;
+  }
+  return true;
+}
+
+function applyFilters(){
+  var query = getSearchValue().trim();
+  var selCountry = getCountryValue();
+  var selTheme = getThemeValue();
+  var selDuration = getDurationValue();
+  var selDistance = getDistanceValue();
+  /* Parse la tranche "min-max" */
+  var durMin = 0, durMax = 9999;
+  if(selDuration){
+    var parts = selDuration.split('-');
+    durMin = parseInt(parts[0],10) || 0;
+    durMax = parseInt(parts[1],10) || 9999;
+  }
+
+  /* Distance range "min-max" en km */
+  var distMin = 0, distMax = 999999;
+  if(selDistance){
+    var dparts = selDistance.split('-');
+    distMin = parseInt(dparts[0],10) || 0;
+    distMax = parseInt(dparts[1],10) || 999999;
+  }
+
+  /* URL filter param */
+  var urlParams = new URLSearchParams(location.search);
+  var filterParam = urlParams.get('filter');
+  var allowedSlugs = filterParam ? new Set(decodeURIComponent(filterParam).split(',')) : null;
+
+  filteredData = [];
+  for(var i=0;i<allData.length;i++){
+    var d = allData[i];
+    var cc = normalizeCC(d.cc);
+    var countryName = getCountryName(d.cc);
+
+    /* Filtre de langue : quand le visiteur ne veut que sa langue, on ecarte
+       les itineraires affiches en anglais faute de traduction. */
+    if(ONLY_MY_LANG && d.fallbackLang) continue;
+
+    /* Country filter */
+    if(selCountry && countryName !== selCountry) continue;
+
+    /* Duration filter */
+    if(selDuration){
+      var dDays = parseInt(d.days, 10) || 0;
+      if(dDays < durMin || dDays > durMax) continue;
+    }
+
+    /* Distance filter */
+    if(selDistance){
+      var dKm = parseInt(d.km, 10) || 0;
+      if(dKm < distMin || dKm > distMax) continue;
+    }
+
+    /* Theme filter — match by key or synonyms from themes_i18n.json */
+    if(selTheme){
+      var matched = false;
+      var themeDef = null;
+      for(var ti=0;ti<THEMES_LIST.length;ti++){
+        if(THEMES_LIST[ti].key === selTheme){themeDef=THEMES_LIST[ti];break}
+      }
+      if(themeDef){
+        var syns = (themeDef.synonyms || []).concat([themeDef.key]);
+        /* Also add all i18n labels as matchable */
+        var i18nVals = themeDef.i18n || {};
+        for(var lk in i18nVals) syns.push(i18nVals[lk].toLowerCase());
+        var allThemes = (d.themes || []).concat((d.meta && d.meta.themes) || []);
+        var itinThemes = allThemes.join('|').toLowerCase();
+        for(var si=0;si<syns.length;si++){
+          if(itinThemes.indexOf(syns[si].toLowerCase()) !== -1){matched=true;break}
+        }
+      }
+      if(!matched) continue;
+    }
+
+    /* Search : sans accents, mots dans n importe quel ordre, noms de villes dans toutes les langues */
+    if(query){
+      if(!searchMatch(d, countryName, query)) continue;
+    }
+
+    /* Slug filter from URL */
+    if(allowedSlugs && !allowedSlugs.has(d.slug)) continue;
+
+    filteredData.push(d);
+  }
+
+  updateCountAndChips();
+  render();
+}
+
+/* ========================================================
+   CARTE ITINÉRAIRE (nouveau composant .card)
+   ======================================================== */
+function buildCard(item){
+  var cc = normalizeCC(item.cc);
+  // Itineraire absent dans la langue courante : on pointe vers la version
+  // anglaise, mais on garde ?lang= pour que l interface reste dans la langue
+  // choisie par le visiteur.
+  var href;
+  if(item.fallbackLang){
+    href = '/' + (item.fallbackFolder || 'itineraries') + '/' + item.slug + '.html?lang=' + currentLang;
+  } else {
+    href = '/' + langFolder + '/' + item.slug + '.html';
+  }
+  var themes = (item.themes || []).concat((item.meta && item.meta.themes) || []);
+  var photoUrl = item._photo || '';
+  var bgStyle = '';
+  if(photoUrl){
+    /* Use wsrv.nl proxy for consistent sizing and webp */
+    /* Le &v= porte la date de mise a jour du lieu : quand une photo est
+       remplacee sous le meme nom, l'adresse change et le service d'images va
+       la rechercher sur R2 au lieu de servir l'ancienne. */
+    var vers = (typeof PHOTO_VERSIONS !== 'undefined' && PHOTO_VERSIONS[photoUrl]) ? ('&v=' + PHOTO_VERSIONS[photoUrl]) : '';
+    var proxied = 'https://wsrv.nl/?url=' + encodeURIComponent(photoUrl) + '&w=600&q=80&output=webp&fit=cover&n=-1' + vers;
+    bgStyle = 'background-image:url(\'' + proxied + '\')';
+  }
+
+  /* URL carte : reconstruite depuis cc + slug, pas d'index a charger */
+  var ccLower = (item.cc || '').toLowerCase();
+  var mapSlug = item.slug;
+  if(ccLower && mapSlug.indexOf(ccLower + '-') === 0){
+    mapSlug = mapSlug.substring(ccLower.length + 1);
+  }
+  mapSlug = mapSlug.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  var mapUrl = 'https://photos.oneroadtrip.com/' + (item.cc || '').toUpperCase() + '/maps/' + mapSlug + '.webp';
+
+  var html = '<a href="' + href + '" class="card">';
+  html += '<div class="card-photo" data-photo-bg="' + bgStyle + '" data-map-url="' + mapUrl + '">';
+  html += '<span class="card-badge">' + cc + '</span>';
+  if(item.fallbackLang){
+    html += '<span class="card-lang-badge" title="' + (T2.fallbackTitle || '') + '">' + String(item.fallbackLang).toUpperCase() + '</span>';
+  }
+  html += '<span class="card-flag">' + getFlagImg(item.cc) + '</span>';
+  html += '<span class="card-meteo is-loading" data-cc="' + (item.cc||'') + '" data-slug="' + (item.slug||'') + '" aria-label="' + tIx('weather') + '">\u26C5</span>';
+  html += '</div>';
+  html += '<div class="card-body">';
+  html += '<h3 class="card-title">' + item.title + '</h3>';
+  html += '<div class="card-meta">';
+  html += '<span>' + item.days + ' ' + t.days + '</span><span class="dot"></span>';
+  html += '<span>' + fmtDist(item.km) + '</span><span class="dot"></span>';
+  html += '<span>' + item.stops + ' ' + t.stops + '</span>';
+  html += '</div>';
+  if(themes.length){
+    html += '<div class="card-tags">';
+    for(var i=0;i<themes.length && i<3;i++){
+      html += '<span class="tag">' + themeLabel(themes[i]) + '</span>';
+    }
+    html += '</div>';
+  }
+  html += '</div></a>';
+  return html;
+}
+
+/* ========================================================
+   ÉTAT DES FILTRES (un seul jeu de contrôles)
+   ======================================================== */
+function getSearchValue(){ return document.getElementById('searchInput').value; }
+function getCountryValue(){ return document.getElementById('countryFilter').value; }
+function getThemeValue(){ return document.getElementById('themeFilter').value; }
+function getDurationValue(){ return document.getElementById('durationFilter').value; }
+function getDistanceValue(){ return document.getElementById('distanceFilter').value; }
+
+/* Filtres du formulaire, hors filtre de langue. */
+function hasFormFilter(){
+  var urlParams = new URLSearchParams(location.search);
+  return !!(getSearchValue().trim() || getCountryValue() || getThemeValue() || getDurationValue() || getDistanceValue() || urlParams.get('filter'));
+}
+
+/* Tous les filtres, langue comprise. Sert au compteur de resultats :
+   sans cela il resterait sur le total quand seule la langue est filtree. */
+function hasActiveFilter(){
+  return !!(ONLY_MY_LANG || hasFormFilter());
+}
+
+/* ========================================================
+   RENDU CATALOGUE
+   ======================================================== */
+function render(){
+  var main = document.getElementById('mainContent');
+  var sortMode = document.getElementById('sortSelect').value;
+  var data = filteredData.slice();
+
+  if(sortMode === 'recent'){
+    data.sort(function(a,b){return (b.created_at||'').localeCompare(a.created_at||'')});
+  } else if(sortMode === 'days-asc'){
+    data.sort(function(a,b){return (a.days||0)-(b.days||0)});
+  } else if(sortMode === 'days-desc'){
+    data.sort(function(a,b){return (b.days||0)-(a.days||0)});
+  } else {
+    data.sort(function(a,b){
+      var na = getCountryName(a.cc);
+      var nb = getCountryName(b.cc);
+      return na.localeCompare(nb, currentLang);
+    });
+  }
+
+  var html = '';
+
+  /* Section "Derniers ajoutés" — sans filtre et en tri par pays (remplace l'ancien carrousel) */
+  if(!hasFormFilter() && sortMode === 'country' && allData.length){
+    /* Cette liste pioche dans toutes les donnees, elle doit donc respecter
+       l interrupteur de langue comme le reste de la page. */
+    var sourceLatest = ONLY_MY_LANG ? allData.filter(function(x){ return !x.fallbackLang; }) : allData;
+    var latest = sourceLatest.slice().sort(function(a,b){return (b.created_at||'').localeCompare(a.created_at||'')}).slice(0,6);
+    html += '<section class="cat-section featured">';
+    html += '<div class="cat-head"><h2 class="cat-title">' + window.ICON.star + t.latestTitle + '</h2></div>';
+    html += '<div class="grid">';
+    for(var li=0;li<latest.length;li++) html += buildCard(latest[li]);
+    html += '</div></section>';
+  }
+
+  if(sortMode === 'country'){
+    var groups = {};
+    var order = [];
+    for(var i=0;i<data.length;i++){
+      var name = getCountryName(data[i].cc);
+      if(!groups[name]){groups[name]=[];order.push(name)}
+      groups[name].push(data[i]);
+    }
+    for(var g=0;g<order.length;g++){
+      var grp = groups[order[g]];
+      html += '<section class="cat-section" id="country-' + encodeURIComponent(normalizeCC(grp[0].cc)) + '" style="scroll-margin-top:140px">';
+      html += '<div class="cat-head"><h2 class="cat-title">' + order[g] + '</h2><span class="cat-count">(' + grp.length + ')</span></div>';
+      html += '<div class="grid">';
+      for(var c=0;c<grp.length;c++) html += buildCard(grp[c]);
+      html += '</div></section>';
+    }
+  } else {
+    html += '<section class="cat-section"><div class="grid">';
+    for(var j=0;j<data.length;j++) html += buildCard(data[j]);
+    html += '</div></section>';
+  }
+
+  /* Aucun résultat : message clair plutôt qu'une page blanche */
+  if(data.length === 0){
+    html = '<div class="no-results">' +
+      '<p class="nr-title">' + t.noResultsTitle + '</p>' +
+      '<p class="nr-text">' + t.noResultsText + '</p>' +
+      '<button type="button" class="btn btn-accent" id="nrReset">' + t.noResultsBtn + '</button>' +
+      '</div>';
+  }
+
+  main.innerHTML = html;
+  if(typeof observeCardPhotos === 'function') observeCardPhotos();
+
+  var nrBtn = document.getElementById('nrReset');
+  if(nrBtn){
+    nrBtn.addEventListener('click', function(){
+      document.getElementById('searchInput').value = '';
+      document.getElementById('countryFilter').value = '';
+      document.getElementById('themeFilter').value = '';
+      document.getElementById('durationFilter').value = '';
+      document.getElementById('distanceFilter').value = '';
+      syncQuickChips();
+      applyFilters();
+      var top = document.getElementById('catalogue');
+      if(top) top.scrollIntoView({behavior:'smooth', block:'start'});
+    });
+  }
+  applyView();
+}
+
+/* ========================================================
+   COMPTEUR DE RÉSULTATS + CHIPS DE FILTRES ACTIFS
+   ======================================================== */
+function durFilterLabel(v){
+  var m = {'1-3':t.durWeekend,'4-7':t.durShort,'8-14':t.durMedium,'15-21':t.durLong,'22-999':t.durEpic};
+  return m[v] || v;
+}
+/* Traduit un libelle de theme tel qu il figure dans les donnees.
+   Les fichiers d itineraires stockent le libelle (souvent en francais) et non
+   la cle : on retrouve donc le theme par sa cle, son libelle francais ou l un
+   de ses synonymes, puis on renvoie la version dans la langue du visiteur. */
+function themeLabel(valeur){
+  if(!valeur) return valeur;
+  var v = String(valeur).trim();
+  var vb = v.toLowerCase();
+  for(var i=0;i<THEMES_LIST.length;i++){
+    var th = THEMES_LIST[i];
+    var candidats = [th.key, th.label_fr];
+    if(th.i18n){ for(var lk in th.i18n) candidats.push(th.i18n[lk]); }
+    if(th.synonyms){ candidats = candidats.concat(th.synonyms); }
+    for(var c=0;c<candidats.length;c++){
+      if(candidats[c] && String(candidats[c]).toLowerCase() === vb){
+        return (th.i18n && th.i18n[currentLang]) || th.label_fr || v;
+      }
+    }
+  }
+  return v;   /* theme inconnu : on laisse tel quel */
+}
+
+function themeFilterLabel(key){
+  for(var i=0;i<THEMES_LIST.length;i++){
+    if(THEMES_LIST[i].key === key){
+      return (THEMES_LIST[i].i18n && THEMES_LIST[i].i18n[currentLang]) || THEMES_LIST[i].label_fr || key;
+    }
+  }
+  return key;
+}
+function updateCountAndChips(){
+  var rc = document.getElementById('resultsCount');
+  if(hasActiveFilter()){
+    rc.innerHTML = '<strong>' + filteredData.length + '</strong><em>' + t.results + allData.length + '</em>';
+  } else {
+    rc.innerHTML = '<strong>' + allData.length.toLocaleString() + '</strong> <em>' + t.itins + '</em>';
+  }
+  var box = document.getElementById('activeFilters');
+  var q = getSearchValue().trim();
+  var html = '';
+  function chip(label, key){
+    return '<span class="chip-active">' + label + '<button type="button" data-clear="' + key + '" aria-label="Retirer">' + window.ICON.x + '</button></span>';
+  }
+  if(q) html += chip('\u00ab ' + q + ' \u00bb', 'q');
+  if(getCountryValue()) html += chip(getCountryValue(), 'country');
+  if(getThemeValue()) html += chip(themeFilterLabel(getThemeValue()), 'theme');
+  if(getDurationValue()) html += chip(durFilterLabel(getDurationValue()), 'duration');
+  if(getDistanceValue()) html += chip(distFilterLabel(getDistanceValue()), 'distance');
+  box.innerHTML = html;
+}
+document.getElementById('activeFilters').addEventListener('click', function(e){
+  var btn = e.target.closest('[data-clear]'); if(!btn) return;
+  var key = btn.getAttribute('data-clear');
+  if(key === 'q') document.getElementById('searchInput').value = '';
+  else if(key === 'country') document.getElementById('countryFilter').value = '';
+  else if(key === 'theme'){ document.getElementById('themeFilter').value = ''; syncQuickChips(); }
+  else if(key === 'duration') document.getElementById('durationFilter').value = '';
+  else if(key === 'distance') document.getElementById('distanceFilter').value = '';
+  applyFilters();
+});
+
+/* ========================================================
+   REMPLISSAGE DES FILTRES
+   ======================================================== */
+function populateFilters(){
+  var countryCount = {};
+  for(var i=0;i<allData.length;i++){
+    var name = getCountryName(allData[i].cc);
+    countryCount[name] = (countryCount[name]||0) + 1;
+  }
+  var countryNames = Object.keys(countryCount).sort(function(a,b){return a.localeCompare(b,currentLang)});
+  var cHtml = '<option value="">' + t.allCountries + '</option>';
+  for(var ci=0;ci<countryNames.length;ci++){
+    cHtml += '<option value="' + countryNames[ci] + '">' + countryNames[ci] + ' (' + countryCount[countryNames[ci]] + ')</option>';
+  }
+  document.getElementById('countryFilter').innerHTML = cHtml;
+
+  var tHtml = '<option value="">' + t.allThemes + '</option>';
+  for(var ti=0;ti<THEMES_LIST.length;ti++){
+    var th = THEMES_LIST[ti];
+    var label = (th.i18n && th.i18n[currentLang]) || th.label_fr;
+    tHtml += '<option value="' + th.key + '">' + label + '</option>';
+  }
+  document.getElementById('themeFilter').innerHTML = tHtml;
+
+  var dHtml = '<option value="">' + t.allDurations + '</option>';
+  dHtml += '<option value="1-3">' + t.durWeekend + '</option>';
+  dHtml += '<option value="4-7">' + t.durShort + '</option>';
+  dHtml += '<option value="8-14">' + t.durMedium + '</option>';
+  dHtml += '<option value="15-21">' + t.durLong + '</option>';
+  dHtml += '<option value="22-999">' + t.durEpic + '</option>';
+  document.getElementById('durationFilter').innerHTML = dHtml;
+
+  populateDistanceFilter();
+
+  updateQuickThemeLabels();
+}
+
+function populateDistanceFilter(){
+  var sel = document.getElementById('distanceFilter');
+  var kept = sel.value;
+  var distHtml = '<option value="">' + T3.distLabel + '</option>';
+  for(var di=0;di<DIST_RANGES.length;di++){
+    distHtml += '<option value="' + DIST_RANGES[di].val + '">' + distRangeLabel(DIST_RANGES[di]) + '</option>';
+  }
+  sel.innerHTML = distHtml;
+  sel.value = kept;
+}
+
+/* Commutateur km / mi */
+function syncUnitToggle(){
+  var bk = document.getElementById('utKm'), bm = document.getElementById('utMi');
+  bk.classList.toggle('active', !USE_MILES);
+  bm.classList.toggle('active', USE_MILES);
+  bk.setAttribute('aria-pressed', !USE_MILES);
+  bm.setAttribute('aria-pressed', USE_MILES);
+  var utg = document.getElementById('unitToggle');
+  if (utg) utg.setAttribute('aria-label', tIx('unitToggle'));
+}
+function setUnit(unit){
+  USE_MILES = (unit === 'mi');
+  try{ localStorage.setItem('ort_unit', unit); }catch(e){}
+  syncUnitToggle();
+  populateDistanceFilter();
+  updateCountAndChips();
+  render();
+}
+/* ===== Filtre de langue =====
+   Les itineraires qui n existent pas dans la langue du visiteur sont affiches
+   en anglais et portent la marque "fallbackLang". Cet interrupteur permet de
+   ne garder que ceux qui sont vraiment traduits.
+   Il n apparait qu a partir de 10 itineraires concernes, et jamais en anglais. */
+var ONLY_MY_LANG = false;
+var SEUIL_FILTRE_LANGUE = 10;
+
+function syncLangToggle(){
+  var a = document.getElementById('ltAll'), m = document.getElementById('ltMine');
+  if(!a || !m) return;
+  a.classList.toggle('active', !ONLY_MY_LANG);
+  m.classList.toggle('active', ONLY_MY_LANG);
+  a.setAttribute('aria-pressed', !ONLY_MY_LANG);
+  m.setAttribute('aria-pressed', ONLY_MY_LANG);
+}
+
+function initLangToggle(){
+  var box = document.getElementById('langToggle');
+  if(!box) return;
+  var enAnglais = 0;
+  for(var i=0;i<allData.length;i++){ if(allData[i] && allData[i].fallbackLang) enAnglais++; }
+  console.log('[LANG-FILTER] langue:', currentLang, '| itineraires en anglais:', enAnglais, '| seuil:', SEUIL_FILTRE_LANGUE);
+  if(currentLang === 'en' || enAnglais < SEUIL_FILTRE_LANGUE){
+    console.log('[LANG-FILTER] interrupteur masque');
+    box.style.display = 'none';
+    return;
+  }
+
+  var a = document.getElementById('ltAll'), m = document.getElementById('ltMine');
+  a.textContent = (T2 && T2.langAll) || 'All';
+  m.textContent = ((T2 && T2.langMine) || 'Only {lang}').replace('{lang}',
+      (window.ORT_I18N_INDEX && ORT_I18N_INDEX.LANG_META[currentLang] && ORT_I18N_INDEX.LANG_META[currentLang].name) || currentLang.toUpperCase());
+  box.style.display = '';
+  box.setAttribute('aria-label', m.textContent);
+  syncLangToggle();
+}
+
+function setLangFilter(only){
+  ONLY_MY_LANG = !!only;
+  syncLangToggle();
+  applyFilters();   /* applyFilters se charge deja du comptage et de l affichage */
+}
+document.getElementById('ltAll').addEventListener('click', function(){ setLangFilter(false); });
+document.getElementById('ltMine').addEventListener('click', function(){ setLangFilter(true); });
+
+document.getElementById('utKm').addEventListener('click', function(){ setUnit('km'); });
+document.getElementById('utMi').addEventListener('click', function(){ setUnit('mi'); });
+syncUnitToggle();
+
+/* Traduction des labels des 4 chips selon la langue */
+function updateQuickThemeLabels(){
+  if (typeof THEMES_LIST === 'undefined') return;
+  document.querySelectorAll('[data-qt-lbl]').forEach(function(el){
+    var key = el.getAttribute('data-qt-lbl');
+    var th = THEMES_LIST.find(function(x){return x.key === key});
+    if (th){
+      el.textContent = (th.i18n && th.i18n[currentLang]) || th.label_fr;
+    }
+  });
+}
+
+/* ========================================================
+   STATS DU HERO (compteur d'itinéraires dans le H1 + 4 stats)
+   ======================================================== */
+function updateStats(){
+  var nodes = [
+    document.getElementById('heroCount'),
+    document.getElementById('statCountries'),
+    document.getElementById('statPlaces'),
+    document.getElementById('statVisits'),
+    document.getElementById('statActivities')
+  ];
+  fetch('/data/stats.index.json')
+    .then(function(r){if(!r.ok) throw new Error('HTTP ' + r.status);return r.json()})
+    .then(function(s){
+      animateCounters(nodes, [
+        s.itineraries,
+        s.countries,
+        s.places,
+        s.visits,
+        s.activities
+      ].map(function(value, i){
+        var n = (typeof value === 'number' || (typeof value === 'string' && /^\d+$/.test(value))) ? Number(value) : NaN;
+        if(Number.isSafeInteger(n) && n > 0) return n;
+        if(i === 0 && allData.length) return allData.length;
+        return parseInt(nodes[i].textContent.replace(/[^0-9]/g, ''), 10);
+      }), 1400);
+    })
+    .catch(function(){
+      var countries = {};
+      for(var i=0;i<allData.length;i++) countries[normalizeCC(allData[i].cc)] = 1;
+      if(allData.length) animateCounters([nodes[0], nodes[1]], [allData.length, Object.keys(countries).length], 1400);
+    });
+}
+
+/* ========================================================
+   ÉCOUTEURS DES FILTRES
+   ======================================================== */
+document.getElementById('searchInput').addEventListener('input', applyFilters);
+document.getElementById('countryFilter').addEventListener('change', applyFilters);
+document.getElementById('themeFilter').addEventListener('change', function(){ syncQuickChips(); applyFilters(); });
+document.getElementById('durationFilter').addEventListener('change', applyFilters);
+document.getElementById('distanceFilter').addEventListener('change', applyFilters);
+document.getElementById('sortSelect').addEventListener('change', function(){render()});
+
+/* Chips rapides (Bestseller / Testé ORT / Créateurs / Spéciaux) */
+function syncQuickChips(){
+  var cur = document.getElementById('themeFilter').value;
+  document.querySelectorAll('.chip[data-qtheme]').forEach(function(q){
+    q.setAttribute('aria-pressed', (cur && q.getAttribute('data-qtheme') === cur) ? 'true' : 'false');
+  });
+}
+document.querySelectorAll('.chip[data-qtheme]').forEach(function(el){
+  el.addEventListener('click', function(e){
+    e.preventDefault();
+    var key = el.getAttribute('data-qtheme');
+    var cur = document.getElementById('themeFilter').value;
+    var newVal = (cur === key) ? '' : key;
+    document.getElementById('themeFilter').value = newVal;
+    syncQuickChips();
+    applyFilters();
+    if (newVal) goToFirstItin();
+  });
+});
+
+/* Bouton Rechercher : applique et descend au premier résultat */
+function goToFirstItin(){
+  /* Vers la première carte si elle existe, sinon vers le haut du catalogue
+     (cas zéro résultat : on amène quand même l'utilisateur au message). */
+  var firstCard = document.querySelector('#mainContent .card');
+  var target = firstCard || document.getElementById('catalogue') || document.getElementById('mainContent');
+  if(target) target.scrollIntoView({behavior:'smooth', block:'start'});
+}
+document.getElementById('desktopValidateBtn').addEventListener('click', function(){
+  applyFilters();
+  goToFirstItin();
+});
+
+/* ========================================================
+   VALIDATION DOUCE DU CHAMP ÉTAPES (non bloquante)
+   ======================================================== */
+(function(){
+  var stepsEl = document.getElementById('rbSteps');
+  var daysEl = document.getElementById('rbDays');
+  var warnEl = document.getElementById('rbStepsWarn');
+  if(!stepsEl || !daysEl || !warnEl) return;
+  function checkSteps(){
+    /* steps = total d'étapes, départ et arrivée inclus.
+       1 nuit minimum par lieu => maximum days + 1 étapes. */
+    var v = parseInt(stepsEl.value, 10);
+    var days = parseInt(daysEl.value, 10) || 7;
+    var max = days + 1;
+    if(stepsEl.value !== '' && (!isNaN(v)) && (v < 3 || v > max)){
+      warnEl.textContent = T3.stepsWarn.replace('{n}', max);
+      warnEl.style.display = 'block';
+    } else {
+      warnEl.style.display = 'none';
+    }
+  }
+  stepsEl.addEventListener('input', checkSteps);
+  daysEl.addEventListener('input', checkSteps);
+  daysEl.addEventListener('change', checkSteps);
+})();
+
+/* ========================================================
+   TOGGLE PHOTOS / CARTES (ancré dans la barre d'outils)
+   ======================================================== */
+var currentView = 'photo';
+
+/* Les visuels ne se chargent qu'a l'approche de l'ecran : sinon 900+ images
+   d'un coup saturent la memoire et le navigateur mobile ferme l'onglet. */
+function paintCard(c){
+  if(currentView === 'map'){
+    var mu = c.getAttribute('data-map-url');
+    if(mu){ c.style.backgroundImage = "url('" + mu + "')"; c.classList.add('is-map'); }
+  } else {
+    var ph = c.getAttribute('data-photo-bg') || '';
+    var match = ph.match(/url\(['"]?(.*?)['"]?\)/);
+    c.style.backgroundImage = match ? "url('" + match[1] + "')" : '';
+    c.classList.remove('is-map');
+  }
+}
+var photoIO = ('IntersectionObserver' in window) ? new IntersectionObserver(function(entries){
+  for(var i=0;i<entries.length;i++){
+    if(entries[i].isIntersecting){ paintCard(entries[i].target); photoIO.unobserve(entries[i].target); }
+  }
+}, {rootMargin:'400px'}) : null;
+
+function observeCardPhotos(){
+  var cards = document.querySelectorAll('.card-photo');
+  for(var i=0;i<cards.length;i++){
+    if(photoIO) photoIO.observe(cards[i]); else paintCard(cards[i]);
+  }
+}
+
+function applyView(){
+  var cards = document.querySelectorAll('.card-photo');
+  for(var i=0;i<cards.length;i++){
+    cards[i].style.backgroundImage = '';
+    cards[i].classList.remove('is-map');
+    if(photoIO) photoIO.observe(cards[i]); else paintCard(cards[i]);
+  }
+  var bp = document.getElementById('vtPhoto'), bm = document.getElementById('vtMap');
+  bp.classList.toggle('active', currentView === 'photo');
+  bm.classList.toggle('active', currentView === 'map');
+  bp.setAttribute('aria-pressed', currentView === 'photo');
+  bm.setAttribute('aria-pressed', currentView === 'map');
+}
+document.getElementById('vtPhoto').addEventListener('click', function(){ currentView = 'photo'; applyView(); });
+document.getElementById('vtMap').addEventListener('click', function(){ currentView = 'map'; applyView(); });
+
+/* ========================================================
+   PASTILLE MÉTÉO (lazy load par pays + tooltip)
+   ======================================================== */
+(function(){
+  var MONTHS = ORT_I18N_INDEX.MONTHS;
+  var VERDICT_LABELS = ORT_I18N_INDEX.VERDICT_LABELS;
+  var lang = (typeof currentLang !== 'undefined') ? currentLang : 'fr';
+  var monthNames = MONTHS[lang] || MONTHS.en;
+  var labels = VERDICT_LABELS[lang] || VERDICT_LABELS.en;
+  var currentMonth = new Date().getMonth(); /* 0-11 */
+  var currentMonthName = monthNames[currentMonth];
+
+  /* Cache par pays : { CC: Promise<itineraries[]> } */
+  var countryCache = {};
+  /* Cache par carte (cc+slug) : { verdict, bestMonths, climate } */
+  var cardCache = {};
+
+  function fetchCountry(cc){
+    if(!cc) return Promise.resolve(null);
+    cc = cc.toUpperCase();
+    if(countryCache[cc]) return countryCache[cc];
+    var url = '/data/Roadtripsprefabriques/countries/' + cc + '/' + cc + '.itins.modules-' + lang + '.json';
+    countryCache[cc] = fetch(url)
+      .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+      .then(function(data){ return (data && data.itineraries) || []; })
+      .catch(function(){ return []; });
+    return countryCache[cc];
+  }
+
+  function matchItin(itineraries, slug, cc){
+    if(!slug || !itineraries || !itineraries.length) return null;
+    var s = slug.toLowerCase();
+    var ccLow = (cc||'').toLowerCase();
+    for(var i=0;i<itineraries.length;i++){
+      var it = itineraries[i];
+      var id = (it.itin_id || it.id || '').toLowerCase();
+      if(!id) continue;
+      var parts = id.split('::');
+      var suffix = parts[parts.length-1];
+      if(!suffix) continue;
+      if(suffix === s) return it;
+      if(s === ccLow + '-' + suffix) return it;
+      if(s.endsWith('-' + suffix)) return it;
+      if(s.endsWith(suffix)) return it;
+    }
+    return null;
+  }
+
+  function computeVerdict(bestMonths){
+    if(!bestMonths || !bestMonths.length) return null;
+    var bm = bestMonths.map(function(m){ return String(m).toLowerCase().trim(); });
+    if(bm.indexOf(currentMonthName.toLowerCase()) !== -1) return 'good';
+    /* mois adjacents */
+    var prev = monthNames[(currentMonth+11)%12].toLowerCase();
+    var next = monthNames[(currentMonth+1)%12].toLowerCase();
+    if(bm.indexOf(prev) !== -1 || bm.indexOf(next) !== -1) return 'mid';
+    return 'bad';
+  }
+
+  function escapeHtml(s){
+    return String(s||'').replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+
+  function applyToBadge(badge, info){
+    badge.classList.remove('is-loading');
+    /* Icône uniforme soleil-nuage, peu importe la saison */
+    badge.textContent = '\u26C5';
+    if(info){
+      badge.setAttribute('data-months', (info.bestMonths||[]).join(', '));
+      badge.setAttribute('data-text', info.climate || '');
+    } else {
+      badge.setAttribute('data-state','none');
+    }
+  }
+
+  function loadFor(badge){
+    var cc = badge.getAttribute('data-cc');
+    var slug = badge.getAttribute('data-slug');
+    var key = cc + '|' + slug;
+    if(cardCache[key]){ applyToBadge(badge, cardCache[key]); return Promise.resolve(cardCache[key]); }
+    return fetchCountry(cc).then(function(itineraries){
+      var it = matchItin(itineraries, slug, cc);
+      var info = null;
+      if(it){
+        var bestMonths = (it.practical_context && it.practical_context.best_months) || [];
+        info = {
+          bestMonths: bestMonths,
+          climate: it.climate || '',
+          verdict: computeVerdict(bestMonths)
+        };
+      }
+      cardCache[key] = info;
+      applyToBadge(badge, info);
+      return info;
+    });
+  }
+
+  /* Tooltip unique réutilisé */
+  var tooltip = null;
+  var hideTimer = null;
+  function getTooltip(){
+    if(tooltip) return tooltip;
+    tooltip = document.createElement('div');
+    tooltip.className = 'meteo-tooltip';
+    /* Empêche le clic dans le tooltip de naviguer vers la page de l'itinéraire */
+    tooltip.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); });
+    tooltip.addEventListener('mouseenter', function(){ if(hideTimer){ clearTimeout(hideTimer); hideTimer = null; } });
+    tooltip.addEventListener('mouseleave', function(){ hideTooltip(); });
+    return tooltip;
+  }
+  function showTooltip(badge){
+    if(hideTimer){ clearTimeout(hideTimer); hideTimer = null; }
+    var info = cardCache[badge.getAttribute('data-cc') + '|' + badge.getAttribute('data-slug')];
+    var tip = getTooltip();
+    var text = info && info.climate ? info.climate : '';
+    if(!text){
+      tip.innerHTML = '<div class="mt-title">' + escapeHtml(labels.na) + '</div>';
+    } else {
+      tip.innerHTML =
+        '<div class="mt-title">' + escapeHtml(labels.when) + '</div>' +
+        '<div class="mt-text">' + escapeHtml(text) + '</div>';
+    }
+    /* Le tooltip est attaché au body (position:fixed) pour échapper à overflow:hidden des cards */
+    document.body.appendChild(tip);
+    /* Mesure puis positionnement */
+    tip.style.left = '0px';
+    tip.style.top = '0px';
+    tip.classList.add('is-open');
+    var rect = badge.getBoundingClientRect();
+    var tipW = tip.offsetWidth;
+    var tipH = tip.offsetHeight;
+    var gap = 8;
+    var vw = window.innerWidth;
+    var vh = window.innerHeight;
+    /* Position cible : au-dessus du badge, aligné à droite */
+    var left = rect.right - tipW;
+    var top = rect.top - tipH - gap;
+    /* Si pas la place en haut, on bascule en dessous */
+    if(top < 8) top = rect.bottom + gap;
+    /* Si déborde à gauche, on recadre */
+    if(left < 8) left = 8;
+    /* Si déborde à droite (peu probable car aligné right), on recadre */
+    if(left + tipW > vw - 8) left = vw - tipW - 8;
+    /* Si déborde en bas après bascule */
+    if(top + tipH > vh - 8) top = Math.max(8, vh - tipH - 8);
+    tip.style.left = left + 'px';
+    tip.style.top = top + 'px';
+  }
+  function hideTooltip(){
+    if(hideTimer){ clearTimeout(hideTimer); }
+    hideTimer = setTimeout(function(){
+      if(tooltip){ tooltip.classList.remove('is-open'); }
+      hideTimer = null;
+    }, 180);
+  }
+
+  /* Délégation : on écoute sur le document */
+  function isTouch(){ return window.matchMedia && window.matchMedia('(hover: none)').matches; }
+
+  document.addEventListener('mouseover', function(e){
+    var b = e.target.closest && e.target.closest('.card-meteo');
+    if(!b) return;
+    loadFor(b).then(function(){ showTooltip(b); });
+  });
+  document.addEventListener('mouseout', function(e){
+    var b = e.target.closest && e.target.closest('.card-meteo');
+    if(!b) return;
+    hideTooltip();
+  });
+  document.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('.card-meteo');
+    if(!b) return;
+    /* Sur mobile/tactile : empêche la navigation de la carte */
+    if(isTouch()){
+      e.preventDefault(); e.stopPropagation();
+      loadFor(b).then(function(){
+        if(tooltip && tooltip.classList.contains('is-open')) hideTooltip();
+        else showTooltip(b);
+      });
+    } else {
+      /* Desktop : le survol gère déjà, on bloque juste la nav */
+      e.preventDefault(); e.stopPropagation();
+    }
+  }, true);
+
+  /* Fermeture tooltip mobile au tap ailleurs */
+  document.addEventListener('click', function(e){
+    if(!tooltip || !tooltip.classList.contains('is-open')) return;
+    if(e.target.closest && (e.target.closest('.card-meteo') || e.target.closest('.meteo-tooltip'))) return;
+    hideTooltip();
+  });
+
+  /* Pré-chargement léger : quand une carte entre dans le viewport, on prépare la pastille */
+  if('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(en.isIntersecting){
+          loadFor(en.target);
+          io.unobserve(en.target);
+        }
+      });
+    }, {rootMargin:'200px'});
+    /* Observer après chaque rendu */
+    var origRender = (typeof render === 'function') ? render : null;
+    if(origRender){
+      window.render = function(){
+        origRender.apply(this, arguments);
+        setTimeout(function(){
+          document.querySelectorAll('.card-meteo.is-loading').forEach(function(b){ io.observe(b); });
+        }, 0);
+      };
+    }
+  }
+})();
+
+/* ========================================================
+   CHARGEMENT DES DONNÉES (logique d'origine conservée)
+   ======================================================== */
+var jsonUrl = '/' + langFolder + '/index-data.json';
+var photosUrl = '/data/photos-json/photos_lieux.json';
+/* Fichier leger : la photo de chaque carte, deja choisie a la mise en ligne
+   (build-photos-light.js). Le gros fichier ci-dessus ne sert plus que de
+   secours, si le fichier leger manque ou ne connait pas un itineraire. */
+var photosLightUrl = '/data/photos-json/light/index-' + langFolder + '.json';
+var countriesUrl = '/data/Roadtripsprefabriques/countries/countries.index.json';
+var themesUrl = '/data/Roadtripsprefabriques/countries/themes.i18n.json';
+
+Promise.all([
+  fetch(jsonUrl).then(function(r){if(!r.ok) throw new Error('HTTP ' + r.status);return r.json()}),
+  fetch(photosLightUrl).then(function(r){if(!r.ok) return null;return r.json()}).then(function(l){return (l && l.photos && typeof l.photos === 'object') ? l : null}).catch(function(){return null}),
+  fetch(countriesUrl).then(function(r){if(!r.ok) return null;return r.json()}).catch(function(){return null}),
+  fetch(themesUrl).then(function(r){if(!r.ok) return null;return r.json()}).catch(function(){return null})
+])
+  .then(function(results){
+    var data = results[0];
+    var light = results[1];
+    /* Le fichier leger n'est utilise que s'il connait TOUS les itineraires affiches. */
+    var lightOk = !!light;
+    if(lightOk){
+      for(var li=0; li<data.length; li++){
+        if(!Object.prototype.hasOwnProperty.call(light.photos, data[li].slug)){ lightOk = false; break; }
+      }
+    }
+    if(lightOk){
+      PHOTO_VERSIONS = light.versions || {};
+      for(var lj=0; lj<data.length; lj++) data[lj]._photo = light.photos[data[lj].slug] || '';
+      return results;
+    }
+    /* Secours : ancien fonctionnement, avec le gros fichier. */
+    return fetch(photosUrl).then(function(r){if(!r.ok) return null;return r.json()}).catch(function(){return null}).then(function(photosDb){
+      buildPhotoVersions(photosDb);
+      for(var i=0;i<data.length;i++){
+        data[i]._photo = findPhoto(data[i], photosDb);
+      }
+      return results;
+    });
+  })
+  .then(function(results){
+    var data = results[0];
+    var countriesIdx = results[2];
+    var themesIdx = results[3];
+    if(countriesIdx && countriesIdx.countries){
+      for(var ci=0;ci<countriesIdx.countries.length;ci++){
+        var c = countriesIdx.countries[ci];
+        CC_NAMES[c.cc] = c.names;
+      }
+    }
+    if(themesIdx && themesIdx.themes){
+      THEMES_LIST = themesIdx.themes.sort(function(a,b){return (a.order||99)-(b.order||99)});
+    }
+    allData = data;
+    filteredData = data.slice();
+    populateFilters();
+    if(typeof initLangToggle === 'function') initLangToggle();
+    updateStats();
+    /* Bannière si l'URL contient ?filter= */
+    var urlParams = new URLSearchParams(location.search);
+    if(urlParams.get('filter')){
+      var banner = document.createElement('div');
+      banner.className = 'filter-banner';
+      banner.innerHTML = '<strong>' + t.sortRecent + '</strong> <a href="' + location.pathname + '">OneRoadTrip \u2192</a>';
+      var tb = document.querySelector('.toolbar');
+      if(tb) tb.parentNode.insertBefore(banner, tb);
+    }
+    if(urlParams.get('sort') === 'country') document.getElementById('sortSelect').value = 'country';
+    applyFilters();
+    var targetCountry = (urlParams.get('country') || '').toUpperCase();
+    if(urlParams.get('sort') === 'country' && /^[A-Z]{2}$/.test(targetCountry)) {
+      requestAnimationFrame(function(){ requestAnimationFrame(function(){
+        var target = document.getElementById('country-' + targetCountry);
+        if(target) target.scrollIntoView({block:'start'});
+      }); });
+    }
+  })
+  .catch(function(err){
+    document.getElementById('mainContent').innerHTML = '<div class="loading"><p style="color:var(--accent);font-weight:600">' + tIx('loadError') + ' ' + err.message + '</p><p style="margin-top:10px"><a href="javascript:location.reload()" style="color:var(--navy);text-decoration:underline">' + tIx('retry') + '</a></p></div>';
+  });
+
+</script>
+
+<!-- Google Analytics -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-JK3QGQGDDL"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-JK3QGQGDDL');
+gtag('config', 'GT-WF83FMCX');
+</script>
+<script src="/js/ort-config.js"></script>
+<script src="/js/ort-i18n-socle.js"></script>
+<script src="/js/ort-i18n-auth.js"></script>
+<script src="/js/ort-header.js"></script>
+<script src="/js/ort-footer.js"></script>
+
+<!-- ===== MODALE SÉLECTEUR DE ZONE - DESSIN À MAIN LEVÉE ===== -->
+<style>
+  /* Overlay plein écran, strictement collé aux bords */
+  #rbZoneModal{
+    display:none;
+    position:fixed;
+    top:0;
+    left:0;
+    right:0;
+    bottom:0;
+    width:100vw;
+    height:100vh;
+    height:100dvh;
+    background:rgba(0,0,0,0.75);
+    z-index:99999;
+    box-sizing:border-box;
+    padding:0;
+    margin:0;
+  }
+  #rbZoneModal.is-open{display:flex;align-items:stretch;justify-content:center}
+  /* Carte plein écran sur mobile, max 560px sur desktop */
+  #rbZoneModal .rbz-card{
+    background:#fff;
+    display:flex;
+    flex-direction:column;
+    width:100%;
+    height:100%;
+    max-width:560px;
+    overflow:hidden;
+    box-sizing:border-box;
+  }
+  #rbZoneModal *,
+  #rbZoneModal *::before,
+  #rbZoneModal *::after{box-sizing:border-box}
+  #rbZoneModal .rbz-head{padding:10px 14px;border-bottom:1px solid #eee;display:flex;justify-content:space-between;align-items:center;flex:0 0 auto;background:#fff}
+  #rbZoneModal .rbz-title{font-size:15px;font-weight:700}
+  #rbZoneModal .rbz-close{background:none;border:none;font-size:26px;cursor:pointer;line-height:1;padding:0 6px}
+  #rbZoneModal .rbz-help{padding:6px 14px;font-size:12px;color:#555;background:#f7f9fc;flex:0 0 auto;line-height:1.35}
+  /* Carte : prend tout l'espace restant */
+  #rbZoneModal .rbz-mapwrap{position:relative;width:100%;flex:1 1 auto;min-height:0;background:#eef;overflow:hidden}
+  #rbZoneModal .rbz-actions{padding:8px 12px;border-top:1px solid #eee;display:flex;gap:6px;flex-wrap:wrap;flex:0 0 auto;background:#fff}
+  #rbZoneModal .rbz-actions button{border-radius:8px;padding:10px 8px;cursor:pointer;font-size:13px;border:none}
+  #rbZoneModal .rbz-actions .rbz-reset{flex:1 1 30%;background:#f0f0f0;color:#333;min-width:80px}
+  #rbZoneModal .rbz-actions .rbz-skip{flex:1 1 30%;background:#fff;color:#555;border:1px solid #ccc;min-width:80px;font-size:12px}
+  #rbZoneModal .rbz-actions .rbz-validate{flex:2 1 40%;background:linear-gradient(135deg,#3b82f6,#1d4ed8);color:#fff;font-weight:600;font-size:14px;min-width:100px}
+  #rbZoneModal .rbz-actions .rbz-validate:disabled{opacity:0.45;cursor:not-allowed}
+  /* Desktop ≥ 600px : modale centrée arrondie, pas plein écran */
+  @media (min-width:600px){
+    #rbZoneModal{padding:16px}
+    #rbZoneModal.is-open{align-items:center}
+    #rbZoneModal .rbz-card{height:auto;max-height:90vh;border-radius:12px}
+    /* Carte avec hauteur explicite (le flex:1 ne fonctionne pas avec parent height:auto) */
+    #rbZoneModal .rbz-mapwrap{flex:0 0 auto;height:60vh;min-height:400px;max-height:600px}
+  }
+</style>
+<div id="rbZoneModal">
+  <div class="rbz-card">
+    <div class="rbz-head">
+      <strong id="rbZoneTitle" class="rbz-title">🗺️ Dessinez votre zone</strong>
+      <button type="button" id="rbZoneClose" class="rbz-close" title="Nous laisser décider">&times;</button>
+    </div>
+    <div id="rbZoneHelp" class="rbz-help">
+      Tracez avec le doigt la zone que vous voulez visiter.
+    </div>
+    <!-- Conteneur carte + canvas de dessin -->
+    <div class="rbz-mapwrap">
+      <div id="rbZoneMap" style="position:absolute;inset:0;z-index:1"></div>
+      <canvas id="rbZoneCanvas" style="position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;z-index:10"></canvas>
+      <!-- Boutons zoom +/- -->
+      <div style="position:absolute;top:8px;right:8px;display:flex;flex-direction:column;gap:4px;z-index:20">
+        <button type="button" id="rbZoneZoomIn" style="width:36px;height:36px;border-radius:6px;border:1px solid #ccc;background:#fff;font-size:20px;font-weight:700;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,0.2);padding:0">+</button>
+        <button type="button" id="rbZoneZoomOut" style="width:36px;height:36px;border-radius:6px;border:1px solid #ccc;background:#fff;font-size:20px;font-weight:700;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,0.2);padding:0">−</button>
+      </div>
+    </div>
+    <div class="rbz-actions">
+      <button type="button" id="rbZoneReset" class="rbz-reset">↺ Effacer</button>
+      <button type="button" id="rbZoneSkip" class="rbz-skip">Nous laisser décider</button>
+      <button type="button" id="rbZoneValidate" class="rbz-validate" disabled>✓ Valider</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   SÉLECTEUR DE ZONE - DESSIN À MAIN LEVÉE
+   Comportement :
+   - S'ouvre AUTOMATIQUEMENT au clic sur la case "Circuit"
+   - Carte centrée sur la ville de départ, FIGÉE (pas de zoom/déplacement)
+   - Zoom calculé pour cadrer un rayon = (maxKm × jours / 2)
+   - Dessin libre au doigt/souris → polygone fermé
+   - Bouton "Nous laisser décider" / fermer = pas de zone (comportement normal)
+   - Stocke window._rbZone = { polygon: [[lat,lon], ...] }
+   ============================================================ */
+(function(){
+  var Z_I18N = ORT_I18N_INDEX.ZONE;
+  function tZ(k){ var lg = window.currentLang || localStorage.getItem('lang') || 'fr'; return (Z_I18N[k] && (Z_I18N[k][lg] || Z_I18N[k].en)) || k; }
+  function isTouch(){ return ('ontouchstart' in window) || (navigator.maxTouchPoints > 0); }
+  
+  var loopCb = document.getElementById('rbLoopMode');
+  var zoneWrap = document.getElementById('rbZoneWrap');
+  var zoneStatus = document.getElementById('rbZoneStatus');
+  var zoneEditLink = document.getElementById('rbZoneEdit');
+  var modal = document.getElementById('rbZoneModal');
+  var closeBtn = document.getElementById('rbZoneClose');
+  var resetBtn = document.getElementById('rbZoneReset');
+  var skipBtn = document.getElementById('rbZoneSkip');
+  var validateBtn = document.getElementById('rbZoneValidate');
+  var canvas = document.getElementById('rbZoneCanvas');
+  
+  // Libellés i18n
+  function applyLabels(){
+    document.getElementById('rbZoneTitle').textContent = tZ('title');
+    document.getElementById('rbZoneHelp').textContent = isTouch() ? tZ('helpTouch') : tZ('helpMouse');
+    resetBtn.textContent = tZ('reset');
+    skipBtn.textContent = tZ('skip');
+    if (closeBtn) closeBtn.title = tZ('skip');
+    validateBtn.textContent = tZ('validate');
+    if (zoneEditLink) zoneEditLink.textContent = tZ('edit');
+  }
+  applyLabels();
+  var langSel = document.getElementById('langSel') || document.getElementById('langSelector');
+  if (langSel) langSel.addEventListener('change', function(){ setTimeout(applyLabels, 50); });
+  
+  // État dessin
+  var leafletMap = null;
+  var drawnPolygon = null; // L.polygon affiché sur la carte
+  var pathLatLon = []; // [[lat,lon], ...] tracé en cours
+  var pathPxCanvas = []; // [{x,y}] pour dessin canvas pendant le tracé
+  var isDrawing = false;
+  
+  function getRadiusKm(){
+    // Rayon de cadrage de la carte : 400 km autour du départ.
+    // Donne assez de marge pour dessiner une zone large (jusqu'à 800 km de diamètre).
+    return 400;
+  }
+  
+  // Calculer le niveau de zoom Leaflet pour cadrer un rayon donné (en km)
+  // Approximation classique : zoom = log2(40075 * cos(lat) / (radius_px_target))
+  function zoomForRadius(lat, radiusKm, mapWidthPx){
+    // On veut que radiusKm tienne dans ~40% de la largeur de carte
+    var targetPx = mapWidthPx * 0.4;
+    // À zoom z : pixels/km à la latitude lat = (256 * 2^z * cos(lat_rad)) / 40075
+    // Donc z = log2( (targetPx / radiusKm) * 40075 / (256 * cos(lat_rad)) )
+    var latRad = lat * Math.PI / 180;
+    var z = Math.log2((targetPx / radiusKm) * 40075 / (256 * Math.cos(latRad)));
+    return Math.max(3, Math.min(12, Math.round(z)));
+  }
+  
+  function openZoneModal(){
+    var startObj = window.startCity || null;
+    var startInput = document.getElementById('rbStart');
+    var txt = startInput && startInput.value ? startInput.value.trim() : '';
+    
+    if (!startObj && !txt) {
+      alert(tZ('needStart'));
+      loopCb.checked = false;
+      return;
+    }
+    
+    // Si on a un texte mais pas d'objet (utilisateur n'a pas cliqué une suggestion)
+    // → géocoder à la volée + AVERTIR que ça peut être inexact
+    if (!startObj && txt) {
+      if (!confirm(tZ('warnNoSuggestion'))) {
+        loopCb.checked = false;
+        if (startInput) {
+          startInput.focus();
+          startInput.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        return;
+      }
+      var lang = window.currentLang || localStorage.getItem('lang') || 'fr';
+      fetch((window.ORT_API || '/.netlify/functions') + '/citysearch?q=' + encodeURIComponent(txt) + '&lang=' + lang + '&limit=5')
+        .then(function(r){ return r.json(); })
+        .then(function(d){
+          function norm(s){ return (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[-\s]/g, ''); }
+          var txtNorm = norm(txt);
+          var items = (d.items || []).filter(function(it){ return it.lat; });
+          // Préférer un nom qui COMMENCE par le texte (plus probable que celui demandé)
+          var match = items.find(function(it){ return norm(it.name).indexOf(txtNorm) === 0; })
+                   || items[0];
+          if (match) {
+            window.startCity = match;
+            startInput.value = match.name;
+            console.log('[ZONE] Géocodage à la volée:', txt, '→', match.name, match.lat, match.lon || match.lng);
+            openZoneModal();
+          } else {
+            alert(tZ('needStart'));
+            loopCb.checked = false;
+          }
+        })
+        .catch(function(){
+          alert(tZ('needStart'));
+          loopCb.checked = false;
+        });
+      return;
+    }
+    
+    var centerLat = startObj.lat;
+    var centerLon = startObj.lon || startObj.lng;
+    console.log('[ZONE] Ouverture modale, centre:', startObj.name, centerLat, centerLon);
+    
+    modal.classList.add('is-open');
+    document.body.style.overflow = 'hidden';
+    
+    function initMap(){
+      if (typeof L === 'undefined') { setTimeout(initMap, 100); return; }
+      var mapDiv = document.getElementById('rbZoneMap');
+      var w = mapDiv.clientWidth || 400;
+      var zoom = zoomForRadius(centerLat, getRadiusKm(), w);
+      
+      if (leafletMap) {
+        leafletMap.remove();
+        leafletMap = null;
+      }
+      leafletMap = L.map('rbZoneMap', {
+        center: [centerLat, centerLon],
+        zoom: zoom,
+        zoomControl: false,
+        dragging: false,
+        scrollWheelZoom: false,
+        doubleClickZoom: false,
+        touchZoom: false,
+        boxZoom: false,
+        keyboard: false,
+        tap: false
+      });
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 18, attribution: '© OpenStreetMap'
+      }).addTo(leafletMap);
+      
+      // Marqueur ville de départ
+      L.circleMarker([centerLat, centerLon], {
+        radius: 7, color:'#1d4ed8', fillColor:'#3b82f6', fillOpacity:1, weight:2
+      }).addTo(leafletMap).bindTooltip(startObj.name, { permanent:true, direction:'top' });
+      
+      // Mémoriser le centre pour les +/- (interdit le drift)
+      window._rbZoneCenter = [centerLat, centerLon];
+      
+      setTimeout(function(){
+        leafletMap.invalidateSize();
+        setupCanvas();
+      }, 250);
+    }
+    initMap();
+  }
+  
+  // Boutons zoom +/- : on garde le centre fixe
+  var zoomInBtn = document.getElementById('rbZoneZoomIn');
+  var zoomOutBtn = document.getElementById('rbZoneZoomOut');
+  function reZoom(delta){
+    if (!leafletMap) return;
+    var z = Math.max(3, Math.min(15, leafletMap.getZoom() + delta));
+    var c = window._rbZoneCenter || leafletMap.getCenter();
+    leafletMap.setView(c, z, { animate: false });
+    // Re-dessiner le polygone validé si présent (les coords px changent)
+    setTimeout(function(){ leafletMap.invalidateSize(); setupCanvas(); }, 50);
+  }
+  if (zoomInBtn) zoomInBtn.addEventListener('click', function(e){ e.preventDefault(); reZoom(1); });
+  if (zoomOutBtn) zoomOutBtn.addEventListener('click', function(e){ e.preventDefault(); reZoom(-1); });
+  
+  // Préparer le canvas (taille + handlers)
+  function setupCanvas(){
+    var rect = canvas.getBoundingClientRect();
+    var dpr = window.devicePixelRatio || 1;
+    // Reset width/height (en attribut) → pixels physiques
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+    var ctx = canvas.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0); // reset éventuelle transformation précédente
+    ctx.scale(dpr, dpr);
+    console.log('[ZONE] Canvas configuré:', rect.width, 'x', rect.height, 'dpr=', dpr);
+    
+    // Reset état dessin
+    pathLatLon = [];
+    pathPxCanvas = [];
+    if (drawnPolygon) { leafletMap.removeLayer(drawnPolygon); drawnPolygon = null; }
+    validateBtn.disabled = true;
+    clearCanvas();
+  }
+  
+  function clearCanvas(){
+    var rect = canvas.getBoundingClientRect();
+    var ctx = canvas.getContext('2d');
+    var dpr = window.devicePixelRatio || 1;
+    // setTransform identité → on efface en pixels physiques
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.restore();
+  }
+  
+  function drawCanvasPath(){
+    var ctx = canvas.getContext('2d');
+    clearCanvas();
+    if (pathPxCanvas.length < 2) return;
+    
+    // Remplissage léger (en cours de tracé)
+    ctx.beginPath();
+    ctx.moveTo(pathPxCanvas[0].x, pathPxCanvas[0].y);
+    for (var i = 1; i < pathPxCanvas.length; i++) ctx.lineTo(pathPxCanvas[i].x, pathPxCanvas[i].y);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(16,185,129,0.25)';
+    ctx.fill();
+    
+    // Contour vert épais
+    ctx.beginPath();
+    ctx.moveTo(pathPxCanvas[0].x, pathPxCanvas[0].y);
+    for (var j = 1; j < pathPxCanvas.length; j++) ctx.lineTo(pathPxCanvas[j].x, pathPxCanvas[j].y);
+    ctx.lineWidth = 3;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#10b981';
+    ctx.stroke();
+  }
+  
+  function pxToLatLon(x, y){
+    var pt = L.point(x, y);
+    var latlng = leafletMap.containerPointToLatLng(pt);
+    return [latlng.lat, latlng.lng];
+  }
+  
+  function getEventXY(e){
+    var rect = canvas.getBoundingClientRect();
+    var t = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]) || e;
+    return { x: t.clientX - rect.left, y: t.clientY - rect.top };
+  }
+  
+  function startDraw(e){
+    e.preventDefault();
+    isDrawing = true;
+    pathLatLon = [];
+    pathPxCanvas = [];
+    if (drawnPolygon) { leafletMap.removeLayer(drawnPolygon); drawnPolygon = null; }
+    clearCanvas();
+    var p = getEventXY(e);
+    pathPxCanvas.push(p);
+    pathLatLon.push(pxToLatLon(p.x, p.y));
+  }
+  
+  function continueDraw(e){
+    if (!isDrawing) return;
+    e.preventDefault();
+    var p = getEventXY(e);
+    var last = pathPxCanvas[pathPxCanvas.length - 1];
+    if (Math.abs(p.x - last.x) < 2 && Math.abs(p.y - last.y) < 2) return;
+    pathPxCanvas.push(p);
+    pathLatLon.push(pxToLatLon(p.x, p.y));
+    drawCanvasPath();
+  }
+  
+  function endDraw(e){
+    if (!isDrawing) return;
+    isDrawing = false;
+    e.preventDefault();
+    if (pathLatLon.length < 4) {
+      // Trop court : on annule
+      pathLatLon = [];
+      clearCanvas();
+      validateBtn.disabled = true;
+      return;
+    }
+    // Tracer le polygone fermé sur la carte Leaflet (pour le rendu propre)
+    drawnPolygon = L.polygon(pathLatLon, {
+      color:'#10b981', fillColor:'#10b981', fillOpacity:0.2, weight:2
+    }).addTo(leafletMap);
+    clearCanvas(); // on efface le canvas, le polygone Leaflet prend le relais
+    validateBtn.disabled = false;
+  }
+  
+  // Évènements souris + tactile
+  canvas.addEventListener('mousedown', startDraw);
+  canvas.addEventListener('mousemove', continueDraw);
+  canvas.addEventListener('mouseup', endDraw);
+  canvas.addEventListener('mouseleave', endDraw);
+  canvas.addEventListener('touchstart', startDraw, { passive: false });
+  canvas.addEventListener('touchmove', continueDraw, { passive: false });
+  canvas.addEventListener('touchend', endDraw, { passive: false });
+  
+  // Bouton effacer
+  resetBtn.addEventListener('click', function(){
+    pathLatLon = [];
+    pathPxCanvas = [];
+    if (drawnPolygon) { leafletMap.removeLayer(drawnPolygon); drawnPolygon = null; }
+    clearCanvas();
+    validateBtn.disabled = true;
+  });
+  
+  // Bouton "Nous laisser décider" et croix : ferme et oublie la zone
+  function dismissWithoutZone(){
+    window._rbZone = null;
+    zoneWrap.style.display = 'none';
+    modal.classList.remove('is-open');
+    document.body.style.overflow = '';
+  }
+  closeBtn.addEventListener('click', dismissWithoutZone);
+  skipBtn.addEventListener('click', dismissWithoutZone);
+  modal.addEventListener('click', function(e){
+    if (e.target === modal) dismissWithoutZone();
+  });
+  
+  // Valider : enregistre le polygone
+  validateBtn.addEventListener('click', function(){
+    if (pathLatLon.length < 4) return;
+    window._rbZone = { polygon: pathLatLon.slice() };
+    zoneStatus.textContent = tZ('status').replace('{n}', pathLatLon.length);
+    zoneWrap.style.display = 'block';
+    modal.classList.remove('is-open');
+    document.body.style.overflow = '';
+  });
+  
+  // Lien "Modifier / effacer" sous le champ Circuit
+  if (zoneEditLink) zoneEditLink.addEventListener('click', function(e){
+    e.preventDefault();
+    if (loopCb.checked) openZoneModal();
+  });
+  
+  // Ouverture AUTO au clic sur Circuit
+  if (loopCb) {
+    loopCb.addEventListener('change', function(){
+      if (loopCb.checked) {
+        openZoneModal();
+      } else {
+        // Décoché → on oublie tout
+        window._rbZone = null;
+        zoneWrap.style.display = 'none';
+      }
+    });
+  }
+})();
+</script>
+
+<!-- ===== POPUP CSE DIOT SIACI ===== -->
+<div id="cseDiotSiaciOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;align-items:center;justify-content:center;padding:20px;">
+  <div style="background:#fff;max-width:480px;width:100%;border-radius:16px;padding:32px 28px 24px;box-shadow:0 20px 60px rgba(0,0,0,.3);position:relative;">
+    <button id="cseClose" aria-label="Fermer" style="position:absolute;top:12px;right:14px;background:none;border:none;font-size:24px;cursor:pointer;color:#666;line-height:1;padding:4px 8px;">×</button>
+    <div style="text-align:center;margin-bottom:16px;"><span style="font-size:42px;">👋</span></div>
+    <h2 id="cseTitle" style="margin:0 0 12px;font-size:22px;text-align:center;color:#1a1a2e;">Bienvenue !</h2>
+    <p id="cseMsg" style="margin:0 0 20px;font-size:15px;line-height:1.5;color:#333;text-align:center;"></p>
+    <p id="cseFoot" style="margin:0;font-size:13px;color:#666;text-align:center;"></p>
+    <div style="text-align:center;margin-top:22px;">
+      <button id="cseOk" style="background:#C8102E;color:#fff;border:none;padding:12px 32px;border-radius:30px;font-size:15px;font-weight:600;cursor:pointer;">OK</button>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var params = new URLSearchParams(location.search);
+  if(params.get('src') !== 'cse-diotsiaci') return;
+  try { if(localStorage.getItem('ort_cse_diotsiaci_seen') === '1') return; } catch(e){}
+  var lang = (typeof currentLang !== 'undefined') ? currentLang : 'fr';
+  var T = ORT_I18N_INDEX.WELCOME;
+  var t = T[lang] || T.en;
+  document.getElementById('cseTitle').textContent = t.title;
+  document.getElementById('cseMsg').innerHTML = t.msg;
+  document.getElementById('cseFoot').textContent = t.foot;
+  document.getElementById('cseOk').textContent = t.ok;
+  var overlay = document.getElementById('cseDiotSiaciOverlay');
+  overlay.style.display = 'flex';
+  function closePopup(){
+    overlay.style.display = 'none';
+    try { localStorage.setItem('ort_cse_diotsiaci_seen', '1'); } catch(e){}
+  }
+  document.getElementById('cseClose').addEventListener('click', closePopup);
+  document.getElementById('cseOk').addEventListener('click', closePopup);
+  overlay.addEventListener('click', function(e){ if(e.target === overlay) closePopup(); });
+})();
+</script>
+<!-- ===== FIN POPUP CSE DIOT SIACI ===== -->
+
+
+
+<!-- Bloc d aide supprime : contenu obsolete. -->
+
+
+<!-- ort-page-tracking-v1 -->
+<script>
+(function(){try{
+  if(window.__ortTrackStarted)return; window.__ortTrackStarted=true;
+  /* Rien n'est envoye depuis le site local (tests) ni depuis un appareil marque "ne pas me compter"
+     (ouvrir une page avec ?ort_no_stats=1 pour marquer l'appareil, ?ort_no_stats=0 pour annuler). */
+  var LH=location.hostname||"";if(location.protocol==="file:"||LH==="localhost"||LH==="[::1]"||/^127\./.test(LH)||/^192\.168\./.test(LH)||/^10\./.test(LH))return;
+  try{var NQ=new URLSearchParams(location.search).get("ort_no_stats");if(NQ==="1")localStorage.setItem("ort_no_stats","1");if(NQ==="0")localStorage.removeItem("ort_no_stats");if(localStorage.getItem("ort_no_stats")==="1")return;}catch(e){}
+  var openTs=Date.now(),maxScroll=0,sent=false;
+  function device(){try{var w=window.innerWidth||0;return (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||w<=900)?"mobile":"desktop";}catch(e){return "unknown";}}
+  function campaign(){try{var p=new URLSearchParams(location.search);var c=p.get("utm_campaign")||p.get("utm_source")||p.get("src")||"";return c?String(c).slice(0,80):"(direct)";}catch(e){return "(direct)";}}
+  function referrer(){try{var r=(document&&document.referrer)?document.referrer:"";if(!r||typeof r!=="string")return "(direct)";var h="";try{h=new URL(r).hostname;}catch(e){return "(direct)";}h=h.replace(/^www\./,"");if(!h)return "(direct)";if(h.indexOf("oneroadtrip")!==-1)return "(interne)";return h.slice(0,80);}catch(e){return "(direct)";}}
+  function visitorId(){try{var k="ort_vid";var v=localStorage.getItem(k);if(!v){v="v"+Date.now().toString(36)+Math.random().toString(36).slice(2,10);localStorage.setItem(k,v);}return v;}catch(e){return "(anon)";}}
+  function lang(){try{return (typeof currentLang!=="undefined"&&currentLang)?currentLang:((document&&document.documentElement&&document.documentElement.lang)||"?");}catch(e){return "?";}}
+  window.addEventListener("scroll",function(){try{var el=document.scrollingElement||document.documentElement;if(!el)return;var sc=el.scrollTop/((el.scrollHeight-el.clientHeight)||1)*100;if(sc>maxScroll)maxScroll=Math.min(100,Math.round(sc));}catch(e){}},{passive:true});
+  function send(){
+    if(sent)return; sent=true;
+    try{
+      var dur=Date.now()-openTs;
+      var body={fields:{tpl:{integerValue:0},itin:{stringValue:"__PAGE__"},cc:{stringValue:"__PAGE__"},lang:{stringValue:lang()},device:{stringValue:device()},campaign:{stringValue:campaign()},referrer:{stringValue:referrer()},visitor:{stringValue:visitorId()},durationMs:{integerValue:dur},scrollPct:{integerValue:maxScroll},page:{stringValue:"index"},ts:{timestampValue:new Date(openTs).toISOString()}}};
+      var url="https://firestore.googleapis.com/v1/projects/oneroadtrip-prod/databases/(default)/documents/template_events";
+      var blob=new Blob([JSON.stringify(body)],{type:"application/json"});
+      if(navigator.sendBeacon){navigator.sendBeacon(url,blob);}else{fetch(url,{method:"POST",body:JSON.stringify(body),keepalive:true});}
+    }catch(e){}
+  }
+  window.addEventListener("visibilitychange",function(){if(document.visibilityState==="hidden")send();});
+  window.addEventListener("pagehide",send);
+  window.addEventListener("beforeunload",send);
+}catch(e){}})();
+</script>
+<!-- /ort-page-tracking-v1 -->
+</body>
+</html>

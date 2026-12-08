@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
 <!-- ort-pwa-injected-v1 -->
 <link rel="manifest" href="/manifest.json">
@@ -25,6 +25,29 @@
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- ort-home-lang : une page d'accueil par langue.
+     index.html = anglais et adresse par defaut. index-fr.html, index-de.html... = les autres langues,
+     fabriquees a partir de index.html par accueils-par-langue.js (ne pas les modifier a la main).
+     Ici : une adresse en ?lang=xx est renvoyee vers la page d'accueil de cette langue. -->
+<script>
+(function(){
+  try{
+    var LANGS=['fr','en','es','it','pt','ar','nl','de'];
+    var ici=document.documentElement.getAttribute('data-home-lang')||'';
+    var q=new URLSearchParams(location.search);
+    var p=String(q.get('lang')||'').slice(0,2).toLowerCase();
+    if(LANGS.indexOf(p)<0) return;
+    if(p===(ici||'en')) return;                  /* deja sur la bonne page */
+    if(!ici && navigator.onLine===false) return; /* hors ligne : index.html sait s'afficher dans toutes les langues */
+    q.delete('lang');
+    var cible;
+    if(p==='en'){ q.set('lang','en'); cible='index.html'; } else { cible='index-'+p+'.html'; }
+    var reste=q.toString();
+    location.replace(cible+(reste?'?'+reste:'')+location.hash);
+  }catch(e){}
+})();
+</script>
+<!-- /ort-home-lang -->
 <!-- Leaflet (utilisé pour le sélecteur de zone optionnel) -->
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" defer></script>
@@ -36,18 +59,18 @@
 <link rel="apple-touch-icon" sizes="180x180" href="https://www.oneroadtrip.com/apple-touch-icon.png">
 <link rel="shortcut icon" href="https://www.oneroadtrip.com/favicon.ico">
 <link rel="dns-prefetch" href="https://www.googletagmanager.com">
-<title id="pageTitle">Planificateur de road trip gratuit : 1155+ itinéraires vérifiés | OneRoadTrip</title>
-<meta name="description" id="metaDesc" content="Planificateur de road trip gratuit et constructeur d'itinéraire : tracez votre route d'une ville à l'autre ou lieu par lieu, ou partez de 1155+ parcours et 8975+ lieux testés.">
+<title id="pageTitle">Free Road Trip Planner with 1155+ Verified Itineraries | OneRoadTrip</title>
+<meta name="description" id="metaDesc" content="Free road trip planner and itinerary builder: plot your route from one city to another or place by place, or start from 1155+ ready-made routes and 8975+ tested places.">
 <link rel="canonical" id="canonicalLink" href="https://www.oneroadtrip.com/index.html">
 <meta name="robots" content="index, follow">
-<link rel="alternate" hreflang="fr" href="https://www.oneroadtrip.com/index.html?lang=fr">
-<link rel="alternate" hreflang="en" href="https://www.oneroadtrip.com/index.html?lang=en">
-<link rel="alternate" hreflang="es" href="https://www.oneroadtrip.com/index.html?lang=es">
-<link rel="alternate" hreflang="it" href="https://www.oneroadtrip.com/index.html?lang=it">
-<link rel="alternate" hreflang="pt" href="https://www.oneroadtrip.com/index.html?lang=pt">
-<link rel="alternate" hreflang="ar" href="https://www.oneroadtrip.com/index.html?lang=ar">
-<link rel="alternate" hreflang="nl" href="https://www.oneroadtrip.com/index.html?lang=nl">
-<link rel="alternate" hreflang="de" href="https://www.oneroadtrip.com/index.html?lang=de">
+<link rel="alternate" hreflang="fr" href="https://www.oneroadtrip.com/index-fr.html">
+<link rel="alternate" hreflang="en" href="https://www.oneroadtrip.com/index.html">
+<link rel="alternate" hreflang="es" href="https://www.oneroadtrip.com/index-es.html">
+<link rel="alternate" hreflang="it" href="https://www.oneroadtrip.com/index-it.html">
+<link rel="alternate" hreflang="pt" href="https://www.oneroadtrip.com/index-pt.html">
+<link rel="alternate" hreflang="ar" href="https://www.oneroadtrip.com/index-ar.html">
+<link rel="alternate" hreflang="nl" href="https://www.oneroadtrip.com/index-nl.html">
+<link rel="alternate" hreflang="de" href="https://www.oneroadtrip.com/index-de.html">
 <link rel="alternate" hreflang="x-default" href="https://www.oneroadtrip.com/index.html">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -541,25 +564,25 @@ main{padding-block:40px 64px}
   <div class="wrap">
     <div class="heroB-top">
       <div class="heroB-copy">
-        <h1 id="heroTitle">Planificateur de road trip : créez ou trouvez votre itinéraire</h1>
-        <p class="lede" id="heroSub"></p>
+        <h1 id="heroTitle">Road trip planner: build or find your itinerary</h1>
+        <p class="lede" id="heroSub">Pick your entry point: our ready-made routes, a route between two cities, a selection of places, the world map, or just one sentence.</p>
       </div>
       <div class="heroB-stats">
         <div class="s"><b id="heroCount">1 155</b><span id="statTripsLabel">road trips</span></div>
-        <div class="s"><b id="statCountries">105</b><span id="statCountriesLabel">pays</span></div>
-        <div class="s"><b id="statPlaces">8 975</b><span id="statPlacesLabel">lieux</span></div>
-        <div class="s"><b id="statVisits">36 117</b><span id="statVisitsLabel">visites</span></div>
-        <div class="s"><b id="statActivities">20 796</b><span id="statActivitiesLabel">activités</span></div>
+        <div class="s"><b id="statCountries">105</b><span id="statCountriesLabel">countries</span></div>
+        <div class="s"><b id="statPlaces">8 975</b><span id="statPlacesLabel">places</span></div>
+        <div class="s"><b id="statVisits">36 117</b><span id="statVisitsLabel">visits</span></div>
+        <div class="s"><b id="statActivities">20 796</b><span id="statActivitiesLabel">activities</span></div>
       </div>
     </div>
 
     <div class="module">
       <div class="module-tabs" role="tablist">
-        <button class="module-tab" type="button" data-tab="search" aria-selected="true"><span class="tt"><span data-icon="search"></span><span data-tab-lbl="search">Par critères</span></span><span class="ts" data-tab-sub="search"></span></button>
-        <button class="module-tab" type="button" data-tab="generate" aria-selected="false"><span class="tt"><span data-icon="route"></span><span data-tab-lbl="generate">Entre deux points</span></span><span class="ts" data-tab-sub="generate"></span></button>
-        <button class="module-tab" type="button" data-tab="places" aria-selected="false"><span class="tt"><span data-icon="pin"></span><span data-tab-lbl="places">À partir des lieux</span></span><span class="ts" data-tab-sub="places"></span></button>
-        <button class="module-tab" type="button" data-tab="globe" aria-selected="false"><span class="tt"><span data-icon="globe"></span><span data-tab-lbl="globe">Planisphère</span></span><span class="ts" data-tab-sub="globe"></span></button>
-        <button class="module-tab" type="button" data-tab="lilia" aria-selected="false"><span class="tt"><span data-icon="star"></span><span data-tab-lbl="lilia">Demander à Lilia</span><span class="tbadge">IA</span></span><span class="ts" data-tab-sub="lilia"></span></button>
+        <button class="module-tab" type="button" data-tab="search" aria-selected="true"><span class="tt"><span data-icon="search"></span><span data-tab-lbl="search">By criteria</span></span><span class="ts" data-tab-sub="search">Country, theme, duration, distance</span></button>
+        <button class="module-tab" type="button" data-tab="generate" aria-selected="false"><span class="tt"><span data-icon="route"></span><span data-tab-lbl="generate">Between two points</span></span><span class="ts" data-tab-sub="generate">We build the A → B route</span></button>
+        <button class="module-tab" type="button" data-tab="places" aria-selected="false"><span class="tt"><span data-icon="pin"></span><span data-tab-lbl="places">From the places</span></span><span class="ts" data-tab-sub="places">Your must-sees first</span></button>
+        <button class="module-tab" type="button" data-tab="globe" aria-selected="false"><span class="tt"><span data-icon="globe"></span><span data-tab-lbl="globe">World map</span></span><span class="ts" data-tab-sub="globe">Explore the world on a map</span></button>
+        <button class="module-tab" type="button" data-tab="lilia" aria-selected="false"><span class="tt"><span data-icon="star"></span><span data-tab-lbl="lilia">Ask Lilia</span><span class="tbadge">IA</span></span><span class="ts" data-tab-sub="lilia">Describe your trip in one sentence</span></button>
       </div>
       <div class="module-body">
 
@@ -938,6 +961,11 @@ var IX_TXT = {
 };
 function tIx(k){ var e = IX_TXT[k] || {}; return e[currentLang] || e.en || k; }
 (function(){
+  // 0. Page d'accueil d'une langue precise (index-fr.html, index-de.html...) :
+  //    la langue est celle du fichier, rien ne la change.
+  var fixe = document.documentElement.getAttribute('data-home-lang');
+  if(fixe && LANG_FOLDERS[fixe]) { currentLang = fixe; return; }
+
   // 1. Paramètre URL ?lang=xx (priorité absolue)
   var params = new URLSearchParams(location.search);
   var p = params.get('lang');
@@ -1271,14 +1299,9 @@ document.getElementById('cSend').addEventListener('click', function(e){
 
 
 /* Canonical */
-/* Adresse de reference : l accueil seul, ou l accueil dans une langue quand l adresse contient ?lang=xx.
-   Tout autre parametre (campagne, recherche...) est ignore, pour ne pas multiplier les adresses. */
-(function(){
-  var base = 'https://www.oneroadtrip.com/index.html';
-  var lg = null;
-  try { lg = new URLSearchParams(location.search).get('lang'); } catch(e) {}
-  document.getElementById('canonicalLink').href = (lg && LANG_FOLDERS[lg]) ? base + '?lang=' + lg : base;
-})();
+/* Adresse de reference : elle est ecrite en dur dans l en-tete de chaque fichier
+   (index.html pour l anglais, index-fr.html, index-de.html... pour les autres langues).
+   Rien ne la modifie ici : les robots lisent ainsi la meme adresse avant et apres le chargement. */
 
 /* ========================================================
    ROUTE BUILDER
