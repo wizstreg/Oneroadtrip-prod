@@ -1026,24 +1026,24 @@
   // Titre et description pour les moteurs (ancien META)
   var PAGEMETA_KEYS = {
     "title": {
-      "fr": "OneRoadTrip | 1155+ road trips prêts à l'emploi à personnaliser",
-      "en": "OneRoadTrip | 1155+ ready-made road trips to customize",
-      "es": "OneRoadTrip | 1155+ rutas listas para personalizar",
-      "it": "OneRoadTrip | 1155+ itinerari pronti da personalizzare",
-      "pt": "OneRoadTrip | 1155+ roteiros prontos para personalizar",
-      "ar": "OneRoadTrip | أكثر من 1155 مسارًا جاهزًا للتخصيص",
-      "nl": "OneRoadTrip | 1155+ kant-en-klare road trips om aan te passen",
-      "de": "OneRoadTrip | 1155+ fertige Roadtrips zum Anpassen"
+      "fr": "Planificateur de road trip gratuit : 1155+ itinéraires vérifiés | OneRoadTrip",
+      "en": "Free Road Trip Planner with 1155+ Verified Itineraries | OneRoadTrip",
+      "es": "Planificador de road trip gratis: 1155+ rutas verificadas | OneRoadTrip",
+      "it": "Pianificatore di road trip gratuito: 1155+ itinerari verificati | OneRoadTrip",
+      "pt": "Planeador de road trip gratuito: 1155+ roteiros verificados | OneRoadTrip",
+      "ar": "مخطط رحلات برية مجاني: أكثر من 1155 مسارًا موثّقًا | OneRoadTrip",
+      "nl": "Gratis roadtrip planner: 1155+ gecontroleerde routes | OneRoadTrip",
+      "de": "Kostenloser Roadtrip-Planer: 1155+ geprüfte Routen | OneRoadTrip"
     },
     "desc": {
-      "fr": "Planifiez votre road trip sur mesure : choisissez votre point de départ, votre durée et la zone à explorer. OneRoadTrip génère votre itinéraire parmi 1155+ parcours et 8975+ lieux testés.",
-      "en": "Plan your road trip your way: pick your starting point, duration and the area to explore. OneRoadTrip builds your itinerary from 1155+ routes and 8975+ tested places.",
-      "es": "Planifica tu road trip a medida: elige tu punto de partida, la duración y la zona a explorar. OneRoadTrip genera tu ruta entre 1155+ recorridos y 8975+ lugares probados.",
-      "it": "Pianifica il tuo road trip su misura: scegli il punto di partenza, la durata e la zona da esplorare. OneRoadTrip genera il tuo itinerario tra 1155+ percorsi e 8975+ luoghi testati.",
-      "pt": "Planeie a sua road trip à medida: escolha o ponto de partida, a duração e a zona a explorar. A OneRoadTrip gera o seu roteiro entre 1155+ percursos e 8975+ lugares testados.",
-      "ar": "خطط لرحلتك البرية كما تريد: اختر نقطة الانطلاق والمدة والمنطقة. ينشئ OneRoadTrip مسارك من بين أكثر من 1155 مسارًا و8975 مكان مُختبَر.",
-      "nl": "Plan je road trip op jouw manier: kies je vertrekpunt, de duur en het gebied dat je wilt verkennen. OneRoadTrip stelt je route samen uit 1155+ routes en 8975+ geteste plaatsen.",
-      "de": "Plane deinen Roadtrip nach deinen Wünschen: Wähle Startpunkt, Dauer und das Gebiet, das du erkunden willst. OneRoadTrip erstellt deine Route aus 1155+ Strecken und 8975+ geprüften Orten."
+      "fr": "Planificateur de road trip gratuit et constructeur d'itinéraire : tracez votre route d'une ville à l'autre ou lieu par lieu, ou partez de 1155+ parcours et 8975+ lieux testés.",
+      "en": "Free road trip planner and itinerary builder: plot your route from one city to another or place by place, or start from 1155+ ready-made routes and 8975+ tested places.",
+      "es": "Planificador de road trip gratuito y creador de itinerarios: traza tu ruta de una ciudad a otra o lugar por lugar, o parte de 1155+ recorridos y 8975+ lugares probados.",
+      "it": "Pianificatore di road trip gratuito e creatore di itinerari: traccia il percorso da una città all'altra o luogo per luogo, oppure parti da 1155+ percorsi e 8975+ luoghi testati.",
+      "pt": "Planeador de road trip gratuito e criador de roteiros: trace o percurso de uma cidade a outra ou lugar a lugar, ou parta de 1155+ percursos e 8975+ lugares testados.",
+      "ar": "مخطط رحلات برية مجاني ومنشئ مسارات: ارسم طريقك من مدينة إلى أخرى أو مكانًا تلو الآخر، أو انطلق من أكثر من 1155 مسارًا جاهزًا و8975 مكانًا مُختبَرًا.",
+      "nl": "Gratis roadtrip planner en routebouwer: stippel je route uit van stad naar stad of plaats voor plaats, of begin met 1155+ kant-en-klare routes en 8975+ geteste plaatsen.",
+      "de": "Kostenloser Roadtrip-Planer und Routenplaner: Plane deine Route von Stadt zu Stadt oder Ort für Ort, oder starte mit 1155+ fertigen Strecken und 8975+ geprüften Orten."
     }
   };
 
@@ -1108,14 +1108,14 @@
       ]
     },
     "h1": {
-      "fr": "5 façons de créer ou trouver votre prochain itinéraire",
-      "en": "5 ways to create or find your next itinerary",
-      "es": "5 formas de crear o encontrar tu próxima ruta",
-      "it": "5 modi per creare o trovare il tuo prossimo itinerario",
-      "pt": "5 formas de criar ou encontrar o seu próximo roteiro",
-      "ar": "٥ طرق لإنشاء أو إيجاد مسارك القادم",
-      "nl": "5 manieren om je volgende route te maken of te vinden",
-      "de": "5 Wege, deine nächste Route zu erstellen oder zu finden"
+      "fr": "Planificateur de road trip : créez ou trouvez votre itinéraire",
+      "en": "Road trip planner: build or find your itinerary",
+      "es": "Planificador de road trip: crea o encuentra tu ruta",
+      "it": "Pianificatore di road trip: crea o trova il tuo itinerario",
+      "pt": "Planeador de road trip: crie ou encontre o seu roteiro",
+      "ar": "مخطط الرحلات البرية: أنشئ مسارك أو اعثر عليه",
+      "nl": "Roadtrip planner: maak of vind je route",
+      "de": "Roadtrip-Planer: Erstelle oder finde deine Route"
     },
     "lede": {
       "fr": "Choisissez votre point d'entrée : nos parcours prêts à l'emploi, un tracé entre deux villes, une sélection de lieux, le planisphère, ou simplement une phrase.",

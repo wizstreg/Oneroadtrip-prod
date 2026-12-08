@@ -164,6 +164,12 @@
       return '/' + m[1] + '-' + (NEWS_LANGS.indexOf(newLang) !== -1 ? newLang : 'en') + (m[3] || '');
     }
 
+    // Dossier de presse : /presentations/press-fr.html -> press-en.html (pas d'arabe : anglais).
+    m = path.match(/^\/presentations\/press-([a-z]{2})(\.html)?$/);
+    if (m) {
+      return '/presentations/press-' + (HELP_LANGS.indexOf(newLang) !== -1 ? newLang : 'en') + (m[2] || '');
+    }
+
     // Itineraires : on remplace le dossier. Le slug ne change pas.
     m = path.match(/^\/(itineraires|itineraries|rutas|roteiros|itinerari|masar)\//);
     if (m && ITIN_DIRS[m[1]]) {
