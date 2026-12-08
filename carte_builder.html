@@ -3450,9 +3450,20 @@ async function loadAllPlaces() {
   }
 }
 
+// Nom du pays dans la langue de la page (repli : nom fourni, puis code)
+function countryLabel(o) {
+  const cc = String(o.cc || o.code || o).toUpperCase();
+  if (o.names?.[currentLang]) return o.names[currentLang];
+  try {
+    const n = new Intl.DisplayNames([currentLang], { type: 'region' }).of(cc);
+    if (n && n.toUpperCase() !== cc) return n;
+  } catch (e) {}
+  return o.name || cc;
+}
+
 function sortedCountriesForLanguage(countryList) {
   const collator = new Intl.Collator(currentLang, { sensitivity: 'base' });
-  const name = o => String(o.names?.[currentLang] || o.name || o.cc || o.code || o);
+  const name = o => String(countryLabel(o));
   return [...countryList].sort((a, b) => collator.compare(name(a), name(b)));
 }
 
@@ -3464,7 +3475,7 @@ function populateCountrySelect(countryList) {
   
   sortedCountriesForLanguage(countryList).forEach(countryObj => {
     const cc = String(countryObj.cc || countryObj.code || countryObj).toUpperCase();
-    const name = countryObj.names?.[currentLang] || countryObj.name || cc;
+    const name = countryLabel(countryObj);
     const option = document.createElement('option');
     option.value = cc;
     option.textContent = `${getFlagEmoji(cc)} ${name}`;
@@ -3526,7 +3537,7 @@ function askStartCountry(countryList) {
     sel.className = 'ort-start-select';
     sortedCountriesForLanguage(countryList).forEach(o => {
       const cc = String(o.cc || o.code || o).toUpperCase();
-      const name = o.names?.[currentLang] || o.name || cc;
+      const name = countryLabel(o);
       const opt = document.createElement('option');
       opt.value = cc; opt.textContent = `${getFlagEmoji(cc)} ${name}`;
       if (cc === last) opt.selected = true;
@@ -6728,6 +6739,10 @@ function saveVisitEditor(){
 <script>
 (function(){try{
   if(window.__ortTrackStarted)return; window.__ortTrackStarted=true;
+  /* Rien n'est envoye depuis le site local (tests) ni depuis un appareil marque "ne pas me compter"
+     (ouvrir une page avec ?ort_no_stats=1 pour marquer l'appareil, ?ort_no_stats=0 pour annuler). */
+  var LH=location.hostname||"";if(location.protocol==="file:"||LH==="localhost"||LH==="[::1]"||/^127\./.test(LH)||/^192\.168\./.test(LH)||/^10\./.test(LH))return;
+  try{var NQ=new URLSearchParams(location.search).get("ort_no_stats");if(NQ==="1")localStorage.setItem("ort_no_stats","1");if(NQ==="0")localStorage.removeItem("ort_no_stats");if(localStorage.getItem("ort_no_stats")==="1")return;}catch(e){}
   var openTs=Date.now(),maxScroll=0,sent=false;
   function device(){try{var w=window.innerWidth||0;return (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||w<=900)?"mobile":"desktop";}catch(e){return "unknown";}}
   function campaign(){try{var p=new URLSearchParams(location.search);var c=p.get("utm_campaign")||p.get("utm_source")||p.get("src")||"";return c?String(c).slice(0,80):"(direct)";}catch(e){return "(direct)";}}
