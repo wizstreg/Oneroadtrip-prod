@@ -960,6 +960,10 @@ header {
   padding:13px 30px;font-weight:700;font-size:15px;cursor:pointer;width:100%;
 }
 .ort-notice-box button:hover{background:#0d3461;}
+.ort-help-fab{width:40px;height:40px;border-radius:50%;border:2px solid #fff;background:#113f7a;color:#fff;font-size:20px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3);padding:0;line-height:1;}
+.ort-help-fab:hover{background:#0d3461;}
+.ort-notice-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 16px;margin:0 0 18px;padding:12px;border-radius:12px;background:#f7f3ea;font-size:14px;font-weight:600;}
+.ort-notice-legend span{display:inline-flex;align-items:center;gap:6px;}
 .ort-start-select{display:block;border-radius:999px;width:100%;margin:0 0 16px;padding:12px 14px;font-size:15px;border:2px solid #113f7a;color:#113f7a;background:#fff;}
 .validate-btn:disabled { opacity: 0.6; cursor: not-allowed; }
 
@@ -3156,6 +3160,18 @@ function initMap() {
   // Fond vectoriel si WebGL est disponible, sinon tuiles OpenStreetMap.
   ortAddBaseMap(map);
 
+  // Bouton « ? » : rouvre la fenêtre d'accueil (texte + légende des lieux)
+  const helpCtl = L.control({ position: 'bottomleft' });
+  helpCtl.onAdd = function () {
+    const btn = L.DomUtil.create('button', 'ort-help-fab');
+    btn.type = 'button';
+    btn.textContent = '?';
+    L.DomEvent.disableClickPropagation(btn);
+    L.DomEvent.on(btn, 'click', showLegendBox);
+    return btn;
+  };
+  helpCtl.addTo(map);
+
   // Le décalage des tracés qui se chevauchent est calculé en pixels :
   // on le recalcule après chaque zoom pour garder un écart constant à l'écran.
   // On passe par requestAnimationFrame pour ne pas redessiner pendant l'animation.
@@ -3515,6 +3531,47 @@ function focusCountry(cc) {
   }
 }
 
+// Légende des lieux pour les fenêtres d'accueil et d'aide
+function buildNoticeLegend() {
+  const TXL = T[currentLang] || T.en || {};
+  const leg = document.createElement('div');
+  leg.className = 'ort-notice-legend';
+  const star = '<svg class="legend-star" width="16" height="16" viewBox="0 0 24 24" fill="#1565C0" stroke="#fff" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>';
+  [[star, TXL.mustSee || 'Incontournable'],
+   ['<span class="legend-dot recommended"></span>', TXL.recommended || 'Recommandé'],
+   ['<span class="legend-dot discover"></span>', TXL.discover || 'À découvrir'],
+   ['<span class="legend-dot standard"></span>', TXL.standard || 'Standard']
+  ].forEach(([ico, txt]) => {
+    const it = document.createElement('span');
+    it.innerHTML = ico;
+    it.appendChild(document.createTextNode(txt));
+    leg.appendChild(it);
+  });
+  return leg;
+}
+
+// Fenêtre d'aide rouverte par le bouton « ? » de la carte
+function showLegendBox() {
+  if (document.querySelector('.ort-notice')) return;
+  const M = saveMsg();
+  const box = document.createElement('div');
+  box.className = 'ort-notice';
+  const inner = document.createElement('div');
+  inner.className = 'ort-notice-box';
+  const ico = document.createElement('div');
+  ico.className = 'ort-notice-ico';
+  ico.textContent = '🧭';
+  const p = document.createElement('p');
+  p.textContent = M.intro;
+  const b = document.createElement('button');
+  b.textContent = M.gotIt;
+  b.onclick = () => box.remove();
+  box.addEventListener('click', (e) => { if (e.target === box) box.remove(); });
+  inner.appendChild(ico); inner.appendChild(p); inner.appendChild(buildNoticeLegend()); inner.appendChild(b);
+  box.appendChild(inner);
+  document.body.appendChild(box);
+}
+
 // Écran d'accueil : choix du pays de départ (une seule fenêtre, avec le texte d'intro).
 // Renvoie le code pays choisi.
 function askStartCountry(countryList) {
@@ -3533,6 +3590,7 @@ function askStartCountry(countryList) {
     p.textContent = M.intro;
     const label = document.createElement('p');
     label.textContent = M.pickCountry || 'Par quel pays voulez-vous commencer ?';
+    const leg = buildNoticeLegend();
     const sel = document.createElement('select');
     sel.className = 'ort-start-select';
     sortedCountriesForLanguage(countryList).forEach(o => {
@@ -3548,7 +3606,7 @@ function askStartCountry(countryList) {
     const done = () => { box.remove(); try { sessionStorage.setItem('ORT_BUILDER_NOTICE','1'); } catch(e){} resolve(sel.value); };
     b.onclick = done;
     sel.addEventListener('keydown', (e) => { if (e.key === 'Enter') done(); });
-    inner.appendChild(ico); inner.appendChild(p); inner.appendChild(label); inner.appendChild(sel); inner.appendChild(b);
+    inner.appendChild(ico); inner.appendChild(p); inner.appendChild(leg); inner.appendChild(label); inner.appendChild(sel); inner.appendChild(b);
     box.appendChild(inner);
     document.body.appendChild(box);
     setTimeout(() => sel.focus(), 50);
