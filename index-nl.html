@@ -565,7 +565,7 @@ main{padding-block:40px 64px}
     <div class="heroB-top">
       <div class="heroB-copy">
         <h1 id="heroTitle">Roadtrip planner: maak of vind je route</h1>
-        <p class="lede" id="heroSub">Kies je startpunt: onze kant-en-klare routes, een traject tussen twee steden, een selectie plaatsen, de wereldkaart, of gewoon één zin.</p>
+        <p class="lede" id="heroSub">Ontdek {n} gecontroleerde routes in {c} landen. Kies een route en pas de etappes aan je eigen tempo aan, of maak gratis je eigen roadtrip, zonder account.</p>
       </div>
       <div class="heroB-stats">
         <div class="s"><b id="heroCount">1 156</b><span id="statTripsLabel">road trips</span></div>
@@ -1157,7 +1157,10 @@ injectIcons();
 
   /* Titre, accroche et libelles des 5 entrees */
   var h1 = document.getElementById('heroTitle'); if(h1) h1.textContent = L5.h1;
-  var sub = document.getElementById('heroSub'); if(sub) sub.textContent = L5.lede;
+  window.ORT_LEDE_TPL = L5.lede;
+  var _hc = parseInt((document.getElementById('heroCount')||{}).textContent.replace(/[^0-9]/g,''),10);
+  var _sc = parseInt((document.getElementById('statCountries')||{}).textContent.replace(/[^0-9]/g,''),10);
+  renderLede(_hc, _sc);
   var keys = ['search','generate','places','globe','lilia'];
   for(var k=0;k<keys.length;k++){
     var key = keys[k];
@@ -2118,6 +2121,15 @@ function updateQuickThemeLabels(){
 /* ========================================================
    STATS DU HERO (compteur d'itinéraires dans le H1 + 4 stats)
    ======================================================== */
+/* Accroche : les nombres d'itineraires et de pays suivent les compteurs */
+function renderLede(n, c){
+  var sub = document.getElementById('heroSub');
+  var tpl = window.ORT_LEDE_TPL;
+  if(!sub || !tpl || !(n > 0) || !(c > 0)) return;
+  var loc = currentLang === 'ar' ? 'ar-u-nu-latn' : currentLang;
+  var f = function(v){ try { return Number(v).toLocaleString(loc); } catch(e){ return String(v); } };
+  sub.textContent = tpl.replace('{n}', f(n)).replace('{c}', f(c));
+}
 function updateStats(){
   var nodes = [
     document.getElementById('heroCount'),
@@ -2129,7 +2141,7 @@ function updateStats(){
   fetch('/data/stats.index.json')
     .then(function(r){if(!r.ok) throw new Error('HTTP ' + r.status);return r.json()})
     .then(function(s){
-      animateCounters(nodes, [
+      var vals = [
         s.itineraries,
         s.countries,
         s.places,
@@ -2140,12 +2152,14 @@ function updateStats(){
         if(Number.isSafeInteger(n) && n > 0) return n;
         if(i === 0 && allData.length) return allData.length;
         return parseInt(nodes[i].textContent.replace(/[^0-9]/g, ''), 10);
-      }), 1400);
+      });
+      animateCounters(nodes, vals, 1400);
+      renderLede(vals[0], vals[1]);
     })
     .catch(function(){
       var countries = {};
       for(var i=0;i<allData.length;i++) countries[normalizeCC(allData[i].cc)] = 1;
-      if(allData.length) animateCounters([nodes[0], nodes[1]], [allData.length, Object.keys(countries).length], 1400);
+      if(allData.length){ animateCounters([nodes[0], nodes[1]], [allData.length, Object.keys(countries).length], 1400); renderLede(allData.length, Object.keys(countries).length); }
     });
 }
 

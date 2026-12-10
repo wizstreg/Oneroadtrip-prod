@@ -1,0 +1,1656 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<!-- ort-pwa-injected-v1 -->
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="OneRoadTrip">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png">
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/service-worker.js').catch(() => {});
+    });
+  }
+</script>
+<script src="/pwa-install-button.js" defer></script>
+<!-- /ort-pwa-injected-v1 -->
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OneRoadTrip</title>
+<meta name="description" content="">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<!--
+  OneRoadTrip : carte de voyage pour les blogs. UN SEUL FICHIER, 4 usages selon l'adresse :
+    creer-carte.html                 -> page de création (blogueur)
+    creer-carte.html?id=XXXX         -> la carte affichée sur le blog (légère, sans Firebase)
+    creer-carte.html?conditions=1    -> conditions d'utilisation des cartes
+    creer-carte.html?essai=1         -> page de blog d'essai pour tester le code
+-->
+</head>
+<body>
+<template id="T_editor"><style>
+:root{--ink:#1A1A2E;--soft:#5C6470;--faint:#8A919C;--paper:#FAFBFC;--card:#FFFFFF;--field:#FFFFFF;--line:#E5E7EB;--accent:#C2410C;--accent-deep:#9A330A;--accent-tint:#EBF2FA;--blue:#113f7a;--ok:#2e6b4d;--ok-bg:#e3efe7;--err:#97301f;--err-bg:#f9e9e5;--r:16px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--accent)}
+header.top{max-width:1280px;margin:0 auto;padding:18px 20px 6px;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.brand{font-weight:800;color:var(--blue);text-decoration:none;font-size:18px;margin-right:auto}
+.top select,.top button{width:auto;font:inherit;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:7px 10px;color:var(--ink);cursor:pointer}
+.top .acct-email{font-size:13px;color:var(--soft)}
+.hero{max-width:1280px;margin:0 auto;padding:6px 20px 14px}
+.kicker{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1{font-size:clamp(22px,3.2vw,32px);line-height:1.2;margin:6px 0 8px}
+.lead{color:var(--soft);margin:0;max-width:760px}
+.grid{max-width:1280px;margin:0 auto;padding:0 20px 40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+@media (max-width:960px){.grid{grid-template-columns:1fr}}
+.block{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:16px}
+.block h2{font-size:17px;margin:0 0 12px}
+label{display:block;font-size:13px;font-weight:600;color:var(--soft);margin:0 0 4px}
+input[type=text],input[type=url],input[type=email],input[type=password],textarea,select{width:100%;font:inherit;border:1px solid var(--line);background:var(--field);border-radius:10px;padding:9px 11px;color:var(--ink)}
+textarea{min-height:84px;resize:vertical}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(194,65,12,.15)}
+.field{margin-bottom:12px;position:relative}
+.btn{font:inherit;font-weight:600;border:0;border-radius:11px;padding:10px 16px;cursor:pointer}
+.btn.primary{background:var(--accent);color:#fff}
+.btn.primary:hover{background:var(--accent-deep)}
+.btn.ghost{background:var(--card);border:1px solid var(--line);color:var(--ink)}
+.btn:disabled{opacity:.5;cursor:default}
+.step{border:1px solid var(--line);border-radius:14px;background:#fff;margin-bottom:12px;overflow:visible}
+.step-h{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--field);border-radius:14px 14px 0 0}
+.num{width:26px;height:26px;border-radius:50%;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex:0 0 auto}
+.step-h .nm{flex:1;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{border:1px solid var(--line);background:#fff;border-radius:8px;width:30px;height:30px;cursor:pointer;font-size:14px;color:var(--ink)}
+.ib.danger:hover{background:var(--err-bg);color:var(--err)}
+.step-b{padding:12px}
+.legrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#f2f5f9;border-radius:10px;padding:8px 10px;margin-bottom:12px;font-size:13.5px}
+.legrow select{width:auto;padding:5px 8px}
+.legrow .lv{font-weight:700;color:var(--blue)}
+.ac{position:absolute;left:0;right:0;top:100%;z-index:50;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.14);max-height:260px;overflow:auto;display:none}
+.ac.open{display:block}
+.ac button{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 11px;font:inherit;cursor:pointer;color:var(--ink)}
+.ac button:hover,.ac button:focus{background:var(--accent-tint)}
+.ac small{color:var(--faint)}
+.ac .empty{padding:8px 11px;color:var(--faint)}
+.placed{font-size:12.5px;margin-top:4px;color:var(--faint)}
+.placed.ok{color:var(--ok)}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.thumb{position:relative;width:92px;height:68px}
+.thumb img{width:100%;height:100%;object-fit:cover;border-radius:8px;display:block}
+.thumb button{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;cursor:pointer;font-size:12px;line-height:22px;padding:0}
+.photorow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.photorow input[type=url]{flex:1;min-width:160px}
+.prog{font-size:12.5px;color:var(--soft)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:560px){.two{grid-template-columns:1fr}}
+.add{width:100%;border:2px dashed var(--line);background:none;border-radius:14px;padding:12px;font:inherit;font-weight:700;color:var(--accent);cursor:pointer}
+.add:hover{background:var(--accent-tint)}
+.sticky{position:sticky;top:12px}
+.pv{width:100%;height:480px;border:0;border-radius:12px;display:block;background:#eef1f4}
+.pv-hint{font-size:13px;color:var(--soft);margin:8px 0 0}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin:10px 0}
+.chk input{margin-top:3px}
+.sizes{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.sizes button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:9px;padding:6px 12px;cursor:pointer;color:var(--ink)}
+.sizes button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.code{font:12.5px/1.45 ui-monospace,Consolas,monospace;min-height:120px;background:#fff}
+.how details{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:8px;background:#fff}
+.how summary{font-weight:700;cursor:pointer}
+.how p{margin:8px 0 2px;font-size:14px}
+.mine-item{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.mine-item:last-child{border-bottom:0}
+.mine-item .t{flex:1;min-width:0}
+.mine-item .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mine-item .t small{color:var(--faint)}
+.mine-item button{font:inherit;font-size:13px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 9px;cursor:pointer;color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;opacity:0;transition:.25s;z-index:3000;max-width:90%;text-align:center;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%)}
+.toast.err{background:var(--err)}
+.toast.ok{background:var(--ok)}
+dialog{border:0;border-radius:16px;padding:20px;width:min(420px,92vw);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(30,24,16,.45)}
+dialog h3{margin:0 0 12px}
+.au-err{background:var(--err-bg);color:var(--err);padding:8px 11px;border-radius:8px;font-size:13.5px;margin-bottom:10px;display:none}
+.linkbtn{background:none;border:0;color:var(--accent);cursor:pointer;font:inherit;padding:0}
+.seeprev{display:none}
+@media (max-width:960px){.sticky{position:static}.seeprev{display:block;position:fixed;right:14px;bottom:14px;z-index:900;box-shadow:0 6px 18px rgba(0,0,0,.25)}}
+.hidden{display:none!important}
+.aiblock{border-color:#C2410C;background:#FFFFFF}
+.ai-lead{margin:0 0 10px;color:var(--soft)}
+.ai-step{margin:10px 0 6px;font-weight:600}
+.opt{display:inline-block;background:#113F7A;color:#fff;font-weight:800;font-size:12px;letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:4px 12px;margin-bottom:8px}
+.or{display:flex;align-items:center;gap:14px;margin:6px 0 22px;color:#113F7A;font-weight:900;font-size:22px}
+.or::before,.or::after{content:"";flex:1;height:2px;background:#113F7A;opacity:.35}
+.manual{border-color:#113F7A}
+.btn.pubfloat{position:fixed;right:22px;bottom:22px;z-index:950;font-size:16px;padding:14px 22px;border-radius:999px;background:#113F7A;color:#fff;box-shadow:0 8px 24px rgba(17,63,122,.35)}
+.btn.pubfloat:hover{background:#0A2A57}
+.pubfloat::before{content:"🚀  "}
+@media (max-width:960px){.toast{bottom:80px}.btn.pubfloat{right:auto;left:14px;bottom:14px;font-size:15px;padding:12px 18px}}
+.dlgcode{width:min(760px,94vw);max-height:90vh;overflow:auto;padding:24px 24px 18px;position:relative}
+.dlgcode .x-close{position:absolute;top:12px;right:12px;border:0;background:#F1F3F6;border-radius:50%;width:34px;height:34px;font-size:16px;cursor:pointer}
+.pub-ok{background:#e3efe7;color:#2e6b4d;font-weight:700;border-radius:10px;padding:10px 14px;margin:0 40px 14px 0}
+.aicopy{width:100%;font-size:17px;padding:14px 18px;box-shadow:0 4px 14px rgba(194,65,12,.3)}
+.aicopy::before{content:"📋  "}
+</style>
+
+<header class="top">
+  <a class="brand" href="/">OneRoadTrip</a>
+  <select id="uiLang" aria-label="Language">
+    <option value="fr">Français</option><option value="en">English</option><option value="es">Español</option>
+    <option value="it">Italiano</option><option value="pt">Português</option><option value="de">Deutsch</option><option value="nl">Nederlands</option>
+  </select>
+  <span id="acct"></span>
+</header>
+
+<section class="hero">
+  <div class="kicker" data-i="kicker"></div>
+  <h1 data-i="h1"></h1>
+  <p class="lead" data-i="lead"></p>
+</section>
+
+<div class="grid">
+  <div>
+    <section class="block hidden" id="mineBlock">
+      <h2 data-i="mine"></h2>
+      <div id="mineList"></div>
+    </section>
+
+    <section class="block aiblock">
+      <div class="opt"><span data-i="opt"></span> 1</div>
+      <h2 data-i="aiH"></h2>
+      <p class="ai-lead" data-i="aiLead"></p>
+      <p class="ai-step" data-i="ai1"></p>
+      <button class="btn primary aicopy" id="aiCopy" data-i="aiCopy"></button>
+      <p class="ai-step" data-i="ai2"></p>
+      <textarea id="aiIn" class="code" data-ph="aiPastePh"></textarea>
+      <button class="btn primary" id="aiGo" data-i="aiGo" style="margin-top:8px"></button>
+      <span class="prog" id="aiProg"></span>
+    </section>
+
+    <div class="or"><span data-i="orTxt"></span></div>
+    <section class="block manual">
+      <div class="opt"><span data-i="opt"></span> 2</div>
+      <h2 data-i="manualH"></h2>
+      <p class="ai-lead" data-i="manualLead"></p>
+      <div class="field" style="margin-bottom:0">
+        <label for="mapTitle" data-i="mapTitle"></label>
+        <input type="text" id="mapTitle" maxlength="90" data-ph="mapTitlePh">
+      </div>
+    </section>
+
+    <section class="block">
+      <h2 data-i="stepsH"></h2>
+      <div id="steps"></div>
+      <button class="add" id="addStep" data-i="addStep"></button>
+    </section>
+
+    <section class="block" id="pubBlock">
+      <h2 data-i="pubH"></h2>
+      <div class="field">
+        <label for="wLang" data-i="widgetLang"></label>
+        <select id="wLang">
+          <option value="fr">Français</option><option value="en">English</option><option value="es">Español</option>
+          <option value="it">Italiano</option><option value="pt">Português</option><option value="de">Deutsch</option><option value="nl">Nederlands</option>
+        </select>
+      </div>
+      <label class="chk"><input type="checkbox" id="cgu"> <span id="cguTxt"></span></label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn primary" id="btnPub"></button>
+        <button class="btn ghost" id="btnNew" data-i="newMap"></button>
+      </div>
+
+      <button class="btn ghost hidden" id="btnShowCode" style="margin-top:12px" data-i="showCode"></button>
+    </section>
+  </div>
+
+  <div class="sticky" id="previewCol">
+    <section class="block">
+      <h2 data-i="previewH"></h2>
+      <iframe class="pv" id="pv" title="Preview"></iframe>
+      <p class="pv-hint" data-i="previewHint"></p>
+    </section>
+  </div>
+</div>
+
+<button class="btn primary seeprev" id="seePrev" data-i="seePreview"></button>
+<button class="btn primary pubfloat" id="pubFloat"></button>
+<div class="toast" id="toast"></div>
+
+<dialog id="dlgCode" class="dlgcode">
+  <button class="x-close" id="codeClose" aria-label="Close">✕</button>
+  <p class="pub-ok" data-i="pubOk"></p>
+      <div id="codeZone">
+        <h2 data-i="codeH"></h2>
+        <label data-i="size"></label>
+        <div class="sizes" id="sizes">
+          <button data-h="350" data-i="sS"></button><button data-h="450" class="on" data-i="sM"></button><button data-h="600" data-i="sL"></button>
+        </div>
+        <textarea class="code" id="code" readonly></textarea>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 16px">
+          <button class="btn primary" id="btnCopy" data-i="copy"></button>
+          <a class="btn ghost" id="openLink" target="_blank" rel="noopener" data-i="open" style="text-decoration:none"></a>
+        </div>
+        <div class="how">
+          <h2 data-i="howH"></h2>
+          <details open><summary data-i="wpT"></summary><p data-i="wp"></p></details>
+          <details><summary data-i="bgT"></summary><p data-i="bg"></p></details>
+          <details><summary data-i="wxT"></summary><p data-i="wx"></p></details>
+          <details><summary data-i="otT"></summary><p data-i="ot"></p></details>
+        </div>
+      </div>
+</dialog>
+<dialog id="dlgAuth">
+  <h3 id="auTitle"></h3>
+  <div class="au-err" id="auErr"></div>
+  <div class="field"><label data-i="email"></label><input type="email" id="auEmail" autocomplete="email"></div>
+  <div class="field"><label data-i="pwd"></label><input type="password" id="auPwd" autocomplete="current-password"></div>
+  <div class="field hidden" id="auPwd2Wrap"><label data-i="pwd2"></label><input type="password" id="auPwd2" autocomplete="new-password"></div>
+  <button class="btn primary" id="auDo" style="width:100%"></button>
+  <div style="text-align:center;margin:10px 0;color:var(--faint)">—</div>
+  <button class="btn ghost" id="auGoogle" style="width:100%" data-i="google"></button>
+  <div style="display:flex;justify-content:space-between;gap:10px;margin-top:12px;font-size:14px;flex-wrap:wrap">
+    <button class="linkbtn" id="auForgot" data-i="forgot"></button>
+    <button class="linkbtn" id="auToggle"></button>
+  </div>
+  <div style="text-align:right;margin-top:14px"><button class="btn ghost" id="auClose" data-i="cancel"></button></div>
+</dialog>
+
+<template id="tplStep">
+  <div class="step">
+    <div class="step-h">
+      <div class="num"></div><div class="nm"></div>
+      <button class="ib" data-act="up">↑</button><button class="ib" data-act="down">↓</button><button class="ib danger" data-act="del">✕</button>
+    </div>
+    <div class="step-b">
+      <div class="legrow hidden">
+        <span class="leg-l"></span>
+        <select data-f="mode">
+          <option value="car" data-i="mCar"></option><option value="walk" data-i="mWalk"></option><option value="train" data-i="mTrain"></option>
+          <option value="ferry" data-i="mFerry"></option><option value="flight" data-i="mFlight"></option>
+        </select>
+        <span class="lv"></span>
+      </div>
+      <div class="field">
+        <label data-i="place"></label>
+        <input type="text" data-f="q" autocomplete="off" data-ph="placePh">
+        <div class="ac"></div>
+        <div class="placed"></div>
+      </div>
+      <div class="field">
+        <label data-i="text"></label>
+        <textarea data-f="text" maxlength="1500" data-ph="textPh"></textarea>
+      </div>
+      <div class="field">
+        <label data-i="photos"></label>
+        <div class="thumbs"></div>
+        <div class="photorow">
+          <label class="btn ghost" style="margin:0;font-size:14px;color:var(--ink)"><span data-i="addPhoto"></span><input type="file" accept="image/*" hidden data-f="file"></label>
+          <input type="url" data-f="purl" data-ph="photoUrlPh">
+          <button class="btn ghost" data-act="purl" data-i="ok"></button>
+        </div>
+        <div class="prog"></div>
+      </div>
+      <div class="field" style="margin-bottom:0">
+        <label data-i="hotel"></label>
+        <div class="two">
+          <input type="text" data-f="hname" maxlength="90" data-ph="hotelName">
+          <input type="url" data-f="hurl" data-ph="hotelUrl">
+        </div>
+        <label style="margin-top:10px" data-i="hotelPhoto"></label>
+        <div class="photorow">
+          <div class="thumbs hthumb" style="margin:0"></div>
+          <label class="btn ghost" style="margin:0;font-size:14px;color:var(--ink)"><span data-i="addPhoto"></span><input type="file" accept="image/*" hidden data-f="hfile"></label>
+          <input type="url" data-f="hpurl" data-ph="photoUrlPh">
+          <button class="btn ghost" data-act="hpurl" data-i="ok"></button>
+        </div>
+        <div class="prog hprog"></div>
+      </div>
+    </div>
+  </div>
+</template>
+
+
+</template>
+<template id="T_widget"><style>
+/* OneRoadTrip : carte a integrer sur les blogs (carte.html?id=...&lang=fr) */
+:root{--blue:#113f7a;--accent:#C2410C;--ink:#1A1A2E;--soft:#5C6470;--paper:#FFFFFF;--line:#E5E7EB}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#eef1f4;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);overflow:hidden}
+#wrap{position:absolute;inset:0;display:flex;flex-direction:column}
+#map{flex:1;min-height:120px;position:relative}
+#credit{flex:0 0 auto;height:30px;display:flex;align-items:center;justify-content:center;gap:5px;background:#fff;border-top:1px solid var(--line);font-size:13px;color:var(--soft);z-index:1000;position:relative}
+#credit a{color:var(--blue);font-weight:700;text-decoration:none}
+#credit a:hover{text-decoration:underline}
+.chip{position:absolute;top:10px;left:10px;z-index:900;background:rgba(255,255,255,.95);border-radius:10px;padding:7px 11px;box-shadow:0 2px 10px rgba(0,0,0,.15);max-width:calc(100% - 120px)}
+.chip b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip span{font-size:12px;color:var(--soft)}
+.btn-list{position:absolute;top:10px;right:10px;z-index:900;border:0;background:#fff;border-radius:10px;padding:8px 12px;font:inherit;font-weight:600;box-shadow:0 2px 10px rgba(0,0,0,.15);cursor:pointer;color:var(--ink)}
+.pin{width:28px;height:28px;border-radius:50%;background:var(--blue);color:#fff;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.pin.on{background:var(--accent);transform:scale(1.18)}
+.leaflet-tooltip.tip{padding:6px;border-radius:10px;max-width:260px}
+.tip b{display:block;margin:0 2px 4px;font-size:13px}
+.tip .th{display:flex;gap:4px}
+.tip .tx{white-space:normal;font-size:12.5px;margin:5px 2px 0;max-width:240px;line-height:1.35}
+.tip .ho{font-size:12.5px;font-weight:600;margin:5px 2px 0;color:var(--blue)}
+.tip .mo{font-size:11.5px;color:var(--soft);margin:5px 2px 0}
+.tip .th img{width:76px;height:56px;object-fit:cover;border-radius:6px;display:block}
+.card{position:absolute;left:10px;right:10px;bottom:10px;z-index:950;background:var(--paper);border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.25);max-height:calc(100% - 20px);display:none;flex-direction:column;max-width:460px}
+.card.open{display:flex}
+.card-h{display:flex;align-items:flex-start;gap:8px;padding:12px 12px 6px}
+.card-h .pin{flex:0 0 auto}
+.card-h h3{margin:2px 0 0;font-size:16px;flex:1;line-height:1.3}
+.x{border:0;background:#F1F3F6;border-radius:50%;width:30px;height:30px;font-size:16px;cursor:pointer;flex:0 0 auto;color:var(--ink)}
+.card-b{overflow:auto;padding:0 12px 10px}
+.leg{font-size:12.5px;color:var(--soft);margin:0 0 8px}
+.txt{background:#fff;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:9px 11px;white-space:pre-line;margin:0 0 10px}
+.ph{display:flex;gap:6px;overflow-x:auto;margin:0 0 10px;padding-bottom:2px}
+.ph img{height:84px;width:120px;object-fit:cover;border-radius:8px;cursor:zoom-in;flex:0 0 auto;display:block}
+.leaflet-container a.hotel,.hotel{color:#fff}
+.leaflet-top.leaflet-right{top:46px}
+.hotel{display:flex;align-items:center;gap:8px;text-decoration:none;background:var(--blue);color:#fff;border-radius:10px;padding:9px 12px;font-weight:600;margin:0 0 4px}
+.hotel small{display:block;font-weight:400;opacity:.85;font-size:11.5px}
+.hotel img{width:72px;height:54px;object-fit:cover;border-radius:7px;flex:0 0 auto;display:block}
+.card-f{display:flex;justify-content:space-between;gap:8px;padding:8px 12px 12px;border-top:1px solid var(--line)}
+.card-f button{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;font:inherit;cursor:pointer;color:var(--ink)}
+.card-f button:disabled{opacity:.35;cursor:default}
+.list{position:absolute;top:52px;right:10px;z-index:960;background:#fff;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.25);max-height:calc(100% - 64px);overflow:auto;width:260px;max-width:calc(100% - 20px);display:none;padding:4px}
+.list.open{display:block}
+.list button{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;text-align:left;padding:7px 8px;border-radius:8px;font:inherit;cursor:pointer;color:var(--ink)}
+.list button:hover{background:#EBF2FA}
+.list .pin{width:24px;height:24px;font-size:12px;flex:0 0 auto}
+.hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:940;background:rgba(17,24,39,.78);color:#fff;padding:9px 14px;border-radius:10px;font-size:13px;pointer-events:none;opacity:0;transition:opacity .25s;text-align:center;max-width:80%}
+.hint.show{opacity:1}
+.msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:var(--soft);z-index:990;background:#eef1f4}
+.lb{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:2000;display:none;align-items:center;justify-content:center}
+.lb.open{display:flex}
+.lb img{max-width:94%;max-height:88%;border-radius:6px}
+.lb .x{position:absolute;top:10px;right:10px;background:#fff}
+@media (min-width:620px){.card{left:auto;right:10px;width:400px}}
+</style>
+<div id="wrap">
+  <div id="map">
+    <div class="msg" id="msg"></div>
+    <div class="chip" id="chip" style="display:none"><b id="chipT"></b><span id="chipS"></span></div>
+    <button class="btn-list" id="btnList" style="display:none"></button>
+    <div class="list" id="list"></div>
+    <div class="card" id="card"></div>
+    <div class="hint" id="hint"></div>
+  </div>
+  <div id="credit"><span id="pw">Propulsé par</span> <a id="pwLink" href="https://www.oneroadtrip.com/" target="_blank" rel="noopener">OneRoadTrip.com</a></div>
+</div>
+<div class="lb" id="lb"><button class="x" id="lbX">✕</button><img id="lbImg" alt=""></div>
+
+
+</template>
+<template id="T_cond"><style>
+body{margin:0;background:#FAFBFC;color:#1A1A2E;font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:820px;margin:0 auto;padding:20px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.top a{font-weight:800;color:#113f7a;text-decoration:none;margin-right:auto;font-size:18px}
+select{font:inherit;border:1px solid #E5E7EB;background:#FFFFFF;border-radius:10px;padding:6px 10px}
+.card{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:16px;padding:22px 24px}
+h1{font-size:26px;line-height:1.25;margin:0 0 6px}
+h2{font-size:18px;margin:22px 0 6px}
+p{margin:6px 0}
+.upd{color:#8A919C;font-size:14px;margin-top:20px}
+a{color:#C2410C}
+</style>
+<div class="wrap">
+  <div class="top"><a href="/">OneRoadTrip</a>
+    <select id="lang" aria-label="Language">
+      <option value="fr">Français</option><option value="en">English</option><option value="es">Español</option>
+      <option value="it">Italiano</option><option value="pt">Português</option><option value="de">Deutsch</option><option value="nl">Nederlands</option>
+    </select>
+  </div>
+  <div class="card" id="c"></div>
+</div>
+
+</template>
+<template id="T_essai"><style>
+body{font:18px/1.7 Georgia,serif;max-width:720px;margin:0 auto;padding:20px;color:#222;background:#fff}
+.tool{font:14px system-ui,sans-serif;background:#EBF2FA;border:1px solid #E5E7EB;border-radius:10px;padding:12px;margin-bottom:24px}
+.tool textarea{width:100%;min-height:90px;font:12px monospace}
+.tool button{font:inherit;padding:6px 12px;margin-top:6px;cursor:pointer}
+.filler{background:#f3f3f3;height:260px;border-radius:8px;margin:20px 0}
+</style>
+<div class="tool">
+  <b>Page d'essai.</b> Colle ici le code copié depuis creer-carte.html, puis clique sur « Afficher ».
+  <textarea id="code"></textarea>
+  <button id="go">Afficher</button>
+</div>
+<h1>Mon road trip (article d'essai)</h1>
+<p>Début de l'article. Sur téléphone, on doit pouvoir faire défiler la page normalement, même en passant sur la carte.</p>
+<div class="filler"></div>
+<div id="zone"><p><i>La carte apparaîtra ici.</i></p></div>
+<p>Suite de l'article après la carte.</p>
+<div class="filler"></div>
+<div class="filler"></div>
+
+</template>
+<script>
+"use strict";
+(function(){
+var Q=new URLSearchParams(location.search);
+var MODE=(Q.get("id")||Q.get("preview"))?"widget":Q.get("conditions")?"cond":Q.get("essai")?"essai":"editor";
+function loadJs(src){return new Promise(function(ok,ko){var s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=ko;document.head.appendChild(s);});}
+function loadCss(href){var l=document.createElement("link");l.rel="stylesheet";l.href=href;document.head.appendChild(l);}
+function mount(id){document.body.appendChild(document.importNode(document.getElementById(id).content,true));}
+function noindex(){var m=document.createElement("meta");m.name="robots";m.content="noindex";document.head.appendChild(m);}
+
+/* ================= TEXTES DE LA PAGE DE CRÉATION (7 langues) ================= */
+/* OneRoadTrip : textes de la page creer-carte.html (7 langues) */
+window.CC_I18N = {
+fr:{
+  showCode:"Afficher le code à copier",pubOk:"✓ Carte publiée. Il ne reste qu'à copier le code et le coller dans votre article.",opt:"Option",orTxt:"OU",manualH:"Créer ma carte moi-même",manualLead:"Donnez un titre, puis ajoutez vos étapes une par une ci-dessous.",aiMiss:"{n} lieu(x) à placer vous-même : choisissez-les dans la liste.",aiH:"Créer ma carte avec une IA",aiLead:"Gagnez du temps : une IA (ChatGPT, Claude, Gemini…) lit votre article et prépare la carte pour vous.",ai1:"1. Copiez ce texte et collez-le dans votre IA. Ajoutez à la suite le code HTML de votre article ou son adresse.",aiCopy:"Copier le texte pour l'IA",ai2:"2. Collez ici toute la réponse de l'IA, puis cliquez sur « Créer ma carte ».",aiPastePh:"Collez ici la réponse de l'IA",aiGo:"Créer ma carte",aiOk:"Carte créée avec {n} étapes. Vérifiez-les avant de publier.",aiErr:"Je ne trouve pas de carte dans ce texte. Collez toute la réponse de l'IA.",aiReplace:"Remplacer la carte en cours de création ?",aiGeo:"Placement des lieux sur la carte…",aiCopied:"Texte copié. Collez-le dans votre IA.",langName:"French",
+  docTitle:"Créez votre carte de voyage gratuite pour votre blog | OneRoadTrip",
+  kicker:"OneRoadTrip · Carte pour blog",
+  h1:"Créez votre carte de voyage interactive et intégrez-la dans votre article",
+  lead:"Placez vos étapes, ajoutez vos textes, vos photos et vos hôtels. Copiez le code, collez-le dans votre article. C'est gratuit.",
+  signIn:"Se connecter", signOut:"Se déconnecter",
+  mine:"Mes cartes", mineEmpty:"Aucune carte publiée pour l'instant.", edit:"Modifier", code:"Code", del:"Supprimer",
+  delConfirm:"Supprimer cette carte ? Elle disparaîtra aussi de votre blog.", delDone:"Carte supprimée.",
+  newMap:"Nouvelle carte", newConfirm:"Effacer la carte en cours de création ?",
+  mapTitle:"Titre de la carte", mapTitlePh:"Ex. : 10 jours en Toscane",
+  stepsH:"Vos étapes", addStep:"+ Ajouter une étape", stepN:"Étape {n}", up:"Monter", down:"Descendre", remove:"Supprimer l'étape",
+  place:"Lieu", placePh:"Ville, monument, hôtel…", placed:"Placé sur la carte", notPlaced:"Choisissez un lieu dans la liste pour le placer sur la carte.", noResult:"Aucun résultat", searching:"Recherche…",
+  text:"Votre texte", textPh:"Ce que vous avez aimé, vos conseils…",
+  photos:"Photo", addPhoto:"Ajouter une photo", photoUrlPh:"ou collez l'adresse d'une photo", ok:"OK", uploading:"Envoi de la photo…", maxPhotos:"Une photo par étape.", photoErr:"La photo n'a pas pu être envoyée.",
+  hotel:"Hôtel", hotelPhoto:"Photo de l'hôtel", hotelName:"Nom de l'hôtel", hotelUrl:"Lien vers l'hôtel (votre lien affilié)",
+  leg:"Trajet depuis l'étape {n}", mCar:"Voiture", mWalk:"À pied", mTrain:"Train", mFerry:"Ferry", mFlight:"Avion", computing:"calcul…",
+  previewH:"Aperçu", previewHint:"C'est exactement ce que verront vos lecteurs.", seePreview:"Voir le résultat",
+  pubH:"Publier et intégrer", widgetLang:"Langue de la carte sur votre blog",
+  cgu:"J'accepte les <a href=\"{url}\" target=\"_blank\" rel=\"noopener\">conditions d'utilisation des cartes intégrées</a>.",
+  publish:"Publier la carte", update:"Mettre à jour la carte", publishing:"Publication…",
+  loginToPublish:"Connectez-vous pour publier votre carte. C'est gratuit.",
+  needSteps:"Placez au moins une étape sur la carte.", needCgu:"Cochez la case des conditions d'utilisation.",
+  published:"Carte publiée.", updated:"Carte mise à jour. Votre blog affiche déjà la nouvelle version.", errPub:"Erreur pendant l'enregistrement. Réessayez.",
+  codeH:"Votre code à copier", size:"Hauteur", sS:"Petite", sM:"Moyenne", sL:"Grande", copy:"Copier le code", copied:"Code copié.", open:"Voir la carte seule",
+  pw:"Propulsé par",
+  howH:"Comment l'ajouter à votre article",
+  wpT:"WordPress", wp:"Dans votre article, cliquez sur le bouton + et choisissez le bloc « HTML personnalisé ». Collez le code, puis enregistrez. Avec l'ancien éditeur : passez sur l'onglet « Texte » et collez le code à l'endroit voulu. Attention : sur WordPress.com, seules les offres payantes avec extensions acceptent ce code. Les sites WordPress installés chez un hébergeur l'acceptent tous.",
+  bgT:"Blogger", bg:"Ouvrez votre article. En haut à gauche, cliquez sur l'icône crayon et choisissez « Vue HTML ». Collez le code à l'endroit voulu, puis revenez en « Vue Composition » et publiez.",
+  wxT:"Wix", wx:"Cliquez sur « Ajouter », puis « Intégrer du code », puis « Intégrer HTML ». Choisissez « Code », collez le code, puis agrandissez le cadre à la taille voulue. Dans un article du blog Wix : bouton +, puis « HTML ».",
+  otT:"Autres sites", ot:"Tout outil qui accepte un bloc « HTML » ou « Code intégré » fonctionne : Squarespace (bloc Code), Webflow (Embed), Jimdo (Widget/HTML), Ghost (carte HTML).",
+  authTitleLogin:"Connexion", authTitleSignup:"Créer un compte", email:"Email", pwd:"Mot de passe", pwd2:"Confirmez le mot de passe",
+  doLogin:"Se connecter", doSignup:"Créer mon compte", toSignup:"Pas de compte ? Créez-en un", toLogin:"Déjà un compte ? Connectez-vous",
+  google:"Continuer avec Google", forgot:"Mot de passe oublié", resetSent:"Email de réinitialisation envoyé.", pwdMismatch:"Les mots de passe sont différents.", needEmail:"Indiquez votre email.", cancel:"Annuler",
+  authUnavail:"La connexion est indisponible pour le moment."
+},
+en:{
+  showCode:"Show the code to copy",pubOk:"✓ Map published. Now copy the code and paste it into your post.",opt:"Option",orTxt:"OR",manualH:"Create my map myself",manualLead:"Give it a title, then add your stops one by one below.",aiMiss:"{n} place(s) to locate yourself: pick them from the list.",aiH:"Create my map with AI",aiLead:"Save time: an AI (ChatGPT, Claude, Gemini…) reads your post and prepares the map for you.",ai1:"1. Copy this text and paste it into your AI. Then add your post's HTML code or its web address.",aiCopy:"Copy the text for the AI",ai2:"2. Paste the AI's full answer here, then click “Create my map”.",aiPastePh:"Paste the AI's answer here",aiGo:"Create my map",aiOk:"Map created with {n} stops. Check them before publishing.",aiErr:"I can't find a map in this text. Paste the AI's full answer.",aiReplace:"Replace the map you are creating?",aiGeo:"Placing the places on the map…",aiCopied:"Text copied. Paste it into your AI.",langName:"English",
+  docTitle:"Create a free interactive travel map for your blog | OneRoadTrip",
+  kicker:"OneRoadTrip · Map for blogs",
+  h1:"Create your interactive travel map and embed it in your post",
+  lead:"Place your stops, add your text, photos and hotels. Copy the code and paste it into your post. It's free.",
+  signIn:"Sign in", signOut:"Sign out",
+  mine:"My maps", mineEmpty:"No published map yet.", edit:"Edit", code:"Code", del:"Delete",
+  delConfirm:"Delete this map? It will also disappear from your blog.", delDone:"Map deleted.",
+  newMap:"New map", newConfirm:"Clear the map you are creating?",
+  mapTitle:"Map title", mapTitlePh:"E.g. 10 days in Tuscany",
+  stepsH:"Your stops", addStep:"+ Add a stop", stepN:"Stop {n}", up:"Move up", down:"Move down", remove:"Delete stop",
+  place:"Place", placePh:"City, landmark, hotel…", placed:"Placed on the map", notPlaced:"Pick a place from the list to put it on the map.", noResult:"No results", searching:"Searching…",
+  text:"Your text", textPh:"What you loved, your tips…",
+  photos:"Photo", addPhoto:"Add a photo", photoUrlPh:"or paste a photo address", ok:"OK", uploading:"Uploading photo…", maxPhotos:"One photo per stop.", photoErr:"The photo could not be uploaded.",
+  hotel:"Hotel", hotelPhoto:"Hotel photo", hotelName:"Hotel name", hotelUrl:"Link to the hotel (your affiliate link)",
+  leg:"Route from stop {n}", mCar:"Car", mWalk:"On foot", mTrain:"Train", mFerry:"Ferry", mFlight:"Plane", computing:"calculating…",
+  previewH:"Preview", previewHint:"This is exactly what your readers will see.", seePreview:"See the result",
+  pubH:"Publish and embed", widgetLang:"Map language on your blog",
+  cgu:"I accept the <a href=\"{url}\" target=\"_blank\" rel=\"noopener\">terms of use for embedded maps</a>.",
+  publish:"Publish the map", update:"Update the map", publishing:"Publishing…",
+  loginToPublish:"Sign in to publish your map. It's free.",
+  needSteps:"Place at least one stop on the map.", needCgu:"Tick the terms of use box.",
+  published:"Map published.", updated:"Map updated. Your blog already shows the new version.", errPub:"Error while saving. Please try again.",
+  codeH:"Your code to copy", size:"Height", sS:"Small", sM:"Medium", sL:"Large", copy:"Copy the code", copied:"Code copied.", open:"Open the map on its own",
+  pw:"Powered by",
+  howH:"How to add it to your post",
+  wpT:"WordPress", wp:"In your post, click the + button and choose the “Custom HTML” block. Paste the code and save. With the classic editor: switch to the “Text” tab and paste the code where you want it. Note: on WordPress.com, only paid plans with plugins accept this code. Self-hosted WordPress sites all accept it.",
+  bgT:"Blogger", bg:"Open your post. At the top left, click the pencil icon and choose “HTML view”. Paste the code where you want it, then switch back to “Compose view” and publish.",
+  wxT:"Wix", wx:"Click “Add”, then “Embed Code”, then “Embed HTML”. Choose “Code”, paste the code, then resize the frame. In a Wix blog post: + button, then “HTML”.",
+  otT:"Other sites", ot:"Any tool that accepts an “HTML” or “Embed code” block works: Squarespace (Code block), Webflow (Embed), Jimdo (Widget/HTML), Ghost (HTML card).",
+  authTitleLogin:"Sign in", authTitleSignup:"Create an account", email:"Email", pwd:"Password", pwd2:"Confirm password",
+  doLogin:"Sign in", doSignup:"Create my account", toSignup:"No account? Create one", toLogin:"Already have an account? Sign in",
+  google:"Continue with Google", forgot:"Forgot password", resetSent:"Reset email sent.", pwdMismatch:"Passwords do not match.", needEmail:"Enter your email.", cancel:"Cancel",
+  authUnavail:"Sign-in is unavailable at the moment."
+},
+es:{
+  showCode:"Mostrar el código para copiar",pubOk:"✓ Mapa publicado. Solo queda copiar el código y pegarlo en tu artículo.",opt:"Opción",orTxt:"O",manualH:"Crear mi mapa yo mismo",manualLead:"Ponle un título y añade tus etapas una a una aquí debajo.",aiMiss:"{n} lugar(es) que debes colocar tú: elígelos de la lista.",aiH:"Crear mi mapa con una IA",aiLead:"Ahorra tiempo: una IA (ChatGPT, Claude, Gemini…) lee tu artículo y prepara el mapa por ti.",ai1:"1. Copia este texto y pégalo en tu IA. Añade a continuación el código HTML de tu artículo o su dirección.",aiCopy:"Copiar el texto para la IA",ai2:"2. Pega aquí toda la respuesta de la IA y haz clic en «Crear mi mapa».",aiPastePh:"Pega aquí la respuesta de la IA",aiGo:"Crear mi mapa",aiOk:"Mapa creado con {n} etapas. Revísalas antes de publicar.",aiErr:"No encuentro ningún mapa en este texto. Pega toda la respuesta de la IA.",aiReplace:"¿Reemplazar el mapa que estás creando?",aiGeo:"Colocando los lugares en el mapa…",aiCopied:"Texto copiado. Pégalo en tu IA.",langName:"Spanish",
+  docTitle:"Crea gratis tu mapa de viaje interactivo para tu blog | OneRoadTrip",
+  kicker:"OneRoadTrip · Mapa para blogs",
+  h1:"Crea tu mapa de viaje interactivo e intégralo en tu artículo",
+  lead:"Coloca tus etapas, añade tus textos, fotos y hoteles. Copia el código y pégalo en tu artículo. Es gratis.",
+  signIn:"Iniciar sesión", signOut:"Cerrar sesión",
+  mine:"Mis mapas", mineEmpty:"Todavía no has publicado ningún mapa.", edit:"Editar", code:"Código", del:"Eliminar",
+  delConfirm:"¿Eliminar este mapa? También desaparecerá de tu blog.", delDone:"Mapa eliminado.",
+  newMap:"Nuevo mapa", newConfirm:"¿Borrar el mapa que estás creando?",
+  mapTitle:"Título del mapa", mapTitlePh:"Ej.: 10 días en la Toscana",
+  stepsH:"Tus etapas", addStep:"+ Añadir una etapa", stepN:"Etapa {n}", up:"Subir", down:"Bajar", remove:"Eliminar la etapa",
+  place:"Lugar", placePh:"Ciudad, monumento, hotel…", placed:"Colocado en el mapa", notPlaced:"Elige un lugar de la lista para colocarlo en el mapa.", noResult:"Sin resultados", searching:"Buscando…",
+  text:"Tu texto", textPh:"Lo que te gustó, tus consejos…",
+  photos:"Foto", addPhoto:"Añadir una foto", photoUrlPh:"o pega la dirección de una foto", ok:"OK", uploading:"Subiendo la foto…", maxPhotos:"Una foto por etapa.", photoErr:"No se pudo subir la foto.",
+  hotel:"Hotel", hotelPhoto:"Foto del hotel", hotelName:"Nombre del hotel", hotelUrl:"Enlace al hotel (tu enlace de afiliado)",
+  leg:"Trayecto desde la etapa {n}", mCar:"Coche", mWalk:"A pie", mTrain:"Tren", mFerry:"Ferri", mFlight:"Avión", computing:"calculando…",
+  previewH:"Vista previa", previewHint:"Es exactamente lo que verán tus lectores.", seePreview:"Ver el resultado",
+  pubH:"Publicar e integrar", widgetLang:"Idioma del mapa en tu blog",
+  cgu:"Acepto las <a href=\"{url}\" target=\"_blank\" rel=\"noopener\">condiciones de uso de los mapas integrados</a>.",
+  publish:"Publicar el mapa", update:"Actualizar el mapa", publishing:"Publicando…",
+  loginToPublish:"Inicia sesión para publicar tu mapa. Es gratis.",
+  needSteps:"Coloca al menos una etapa en el mapa.", needCgu:"Marca la casilla de las condiciones de uso.",
+  published:"Mapa publicado.", updated:"Mapa actualizado. Tu blog ya muestra la nueva versión.", errPub:"Error al guardar. Inténtalo de nuevo.",
+  codeH:"Tu código para copiar", size:"Altura", sS:"Pequeño", sM:"Mediano", sL:"Grande", copy:"Copiar el código", copied:"Código copiado.", open:"Ver solo el mapa",
+  pw:"Con la tecnología de",
+  howH:"Cómo añadirlo a tu artículo",
+  wpT:"WordPress", wp:"En tu artículo, haz clic en el botón + y elige el bloque «HTML personalizado». Pega el código y guarda. Con el editor clásico: pasa a la pestaña «Texto» y pega el código donde quieras. Atención: en WordPress.com solo los planes de pago con plugins aceptan este código. Los WordPress instalados en un alojamiento lo aceptan todos.",
+  bgT:"Blogger", bg:"Abre tu artículo. Arriba a la izquierda, haz clic en el icono del lápiz y elige «Vista HTML». Pega el código donde quieras, vuelve a «Vista de redacción» y publica.",
+  wxT:"Wix", wx:"Haz clic en «Agregar», luego «Insertar código» y «Insertar HTML». Elige «Código», pega el código y ajusta el tamaño del marco. En un artículo del blog de Wix: botón + y luego «HTML».",
+  otT:"Otros sitios", ot:"Funciona cualquier herramienta que acepte un bloque «HTML» o «Código insertado»: Squarespace (bloque Código), Webflow (Embed), Jimdo (Widget/HTML), Ghost (tarjeta HTML).",
+  authTitleLogin:"Iniciar sesión", authTitleSignup:"Crear una cuenta", email:"Email", pwd:"Contraseña", pwd2:"Confirma la contraseña",
+  doLogin:"Iniciar sesión", doSignup:"Crear mi cuenta", toSignup:"¿No tienes cuenta? Créala", toLogin:"¿Ya tienes cuenta? Inicia sesión",
+  google:"Continuar con Google", forgot:"He olvidado mi contraseña", resetSent:"Email de restablecimiento enviado.", pwdMismatch:"Las contraseñas no coinciden.", needEmail:"Indica tu email.", cancel:"Cancelar",
+  authUnavail:"El inicio de sesión no está disponible en este momento."
+},
+it:{
+  showCode:"Mostra il codice da copiare",pubOk:"✓ Mappa pubblicata. Ora copia il codice e incollalo nel tuo articolo.",opt:"Opzione",orTxt:"OPPURE",manualH:"Crea la mappa da solo",manualLead:"Dai un titolo, poi aggiungi le tappe una per una qui sotto.",aiMiss:"{n} luogo/luoghi da posizionare tu: sceglili dall'elenco.",aiH:"Crea la mia mappa con un'IA",aiLead:"Risparmia tempo: un'IA (ChatGPT, Claude, Gemini…) legge il tuo articolo e prepara la mappa per te.",ai1:"1. Copia questo testo e incollalo nella tua IA. Aggiungi poi il codice HTML del tuo articolo o il suo indirizzo.",aiCopy:"Copia il testo per l'IA",ai2:"2. Incolla qui tutta la risposta dell'IA, poi clicca su «Crea la mia mappa».",aiPastePh:"Incolla qui la risposta dell'IA",aiGo:"Crea la mia mappa",aiOk:"Mappa creata con {n} tappe. Controllale prima di pubblicare.",aiErr:"Non trovo nessuna mappa in questo testo. Incolla tutta la risposta dell'IA.",aiReplace:"Sostituire la mappa in corso?",aiGeo:"Posizionamento dei luoghi sulla mappa…",aiCopied:"Testo copiato. Incollalo nella tua IA.",langName:"Italian",
+  docTitle:"Crea gratis la tua mappa di viaggio interattiva per il blog | OneRoadTrip",
+  kicker:"OneRoadTrip · Mappa per blog",
+  h1:"Crea la tua mappa di viaggio interattiva e inseriscila nel tuo articolo",
+  lead:"Posiziona le tue tappe, aggiungi testi, foto e hotel. Copia il codice e incollalo nel tuo articolo. È gratis.",
+  signIn:"Accedi", signOut:"Esci",
+  mine:"Le mie mappe", mineEmpty:"Nessuna mappa pubblicata per ora.", edit:"Modifica", code:"Codice", del:"Elimina",
+  delConfirm:"Eliminare questa mappa? Sparirà anche dal tuo blog.", delDone:"Mappa eliminata.",
+  newMap:"Nuova mappa", newConfirm:"Cancellare la mappa in corso?",
+  mapTitle:"Titolo della mappa", mapTitlePh:"Es.: 10 giorni in Toscana",
+  stepsH:"Le tue tappe", addStep:"+ Aggiungi una tappa", stepN:"Tappa {n}", up:"Sposta su", down:"Sposta giù", remove:"Elimina la tappa",
+  place:"Luogo", placePh:"Città, monumento, hotel…", placed:"Posizionato sulla mappa", notPlaced:"Scegli un luogo dall'elenco per posizionarlo sulla mappa.", noResult:"Nessun risultato", searching:"Ricerca…",
+  text:"Il tuo testo", textPh:"Cosa ti è piaciuto, i tuoi consigli…",
+  photos:"Foto", addPhoto:"Aggiungi una foto", photoUrlPh:"oppure incolla l'indirizzo di una foto", ok:"OK", uploading:"Invio della foto…", maxPhotos:"Una foto per tappa.", photoErr:"Impossibile inviare la foto.",
+  hotel:"Hotel", hotelPhoto:"Foto dell'hotel", hotelName:"Nome dell'hotel", hotelUrl:"Link all'hotel (il tuo link di affiliazione)",
+  leg:"Tragitto dalla tappa {n}", mCar:"Auto", mWalk:"A piedi", mTrain:"Treno", mFerry:"Traghetto", mFlight:"Aereo", computing:"calcolo…",
+  previewH:"Anteprima", previewHint:"È esattamente ciò che vedranno i tuoi lettori.", seePreview:"Vedi il risultato",
+  pubH:"Pubblica e inserisci", widgetLang:"Lingua della mappa sul tuo blog",
+  cgu:"Accetto le <a href=\"{url}\" target=\"_blank\" rel=\"noopener\">condizioni d'uso delle mappe incorporate</a>.",
+  publish:"Pubblica la mappa", update:"Aggiorna la mappa", publishing:"Pubblicazione…",
+  loginToPublish:"Accedi per pubblicare la tua mappa. È gratis.",
+  needSteps:"Posiziona almeno una tappa sulla mappa.", needCgu:"Spunta la casella delle condizioni d'uso.",
+  published:"Mappa pubblicata.", updated:"Mappa aggiornata. Il tuo blog mostra già la nuova versione.", errPub:"Errore durante il salvataggio. Riprova.",
+  codeH:"Il tuo codice da copiare", size:"Altezza", sS:"Piccola", sM:"Media", sL:"Grande", copy:"Copia il codice", copied:"Codice copiato.", open:"Vedi solo la mappa",
+  pw:"Realizzato con",
+  howH:"Come aggiungerla al tuo articolo",
+  wpT:"WordPress", wp:"Nel tuo articolo, clicca sul pulsante + e scegli il blocco «HTML personalizzato». Incolla il codice e salva. Con l'editor classico: passa alla scheda «Testo» e incolla il codice dove vuoi. Attenzione: su WordPress.com solo i piani a pagamento con plugin accettano questo codice. I siti WordPress installati su un hosting lo accettano tutti.",
+  bgT:"Blogger", bg:"Apri il tuo articolo. In alto a sinistra, clicca sull'icona della matita e scegli «Visualizzazione HTML». Incolla il codice dove vuoi, poi torna a «Visualizzazione di composizione» e pubblica.",
+  wxT:"Wix", wx:"Clicca su «Aggiungi», poi «Incorpora codice» e «Incorpora HTML». Scegli «Codice», incolla il codice e ridimensiona la cornice. In un articolo del blog Wix: pulsante +, poi «HTML».",
+  otT:"Altri siti", ot:"Funziona qualsiasi strumento che accetti un blocco «HTML» o «Codice incorporato»: Squarespace (blocco Codice), Webflow (Embed), Jimdo (Widget/HTML), Ghost (scheda HTML).",
+  authTitleLogin:"Accedi", authTitleSignup:"Crea un account", email:"Email", pwd:"Password", pwd2:"Conferma la password",
+  doLogin:"Accedi", doSignup:"Crea il mio account", toSignup:"Non hai un account? Creane uno", toLogin:"Hai già un account? Accedi",
+  google:"Continua con Google", forgot:"Password dimenticata", resetSent:"Email di reimpostazione inviata.", pwdMismatch:"Le password non coincidono.", needEmail:"Inserisci la tua email.", cancel:"Annulla",
+  authUnavail:"L'accesso non è disponibile al momento."
+},
+pt:{
+  showCode:"Mostrar o código para copiar",pubOk:"✓ Mapa publicado. Agora copie o código e cole-o no seu artigo.",opt:"Opção",orTxt:"OU",manualH:"Criar o meu mapa eu mesmo",manualLead:"Dê um título e adicione as suas etapas uma a uma abaixo.",aiMiss:"{n} local(is) para colocar por si: escolha-os na lista.",aiH:"Criar o meu mapa com uma IA",aiLead:"Poupe tempo: uma IA (ChatGPT, Claude, Gemini…) lê o seu artigo e prepara o mapa por si.",ai1:"1. Copie este texto e cole-o na sua IA. Acrescente a seguir o código HTML do seu artigo ou o seu endereço.",aiCopy:"Copiar o texto para a IA",ai2:"2. Cole aqui toda a resposta da IA e clique em «Criar o meu mapa».",aiPastePh:"Cole aqui a resposta da IA",aiGo:"Criar o meu mapa",aiOk:"Mapa criado com {n} etapas. Verifique-as antes de publicar.",aiErr:"Não encontro nenhum mapa neste texto. Cole toda a resposta da IA.",aiReplace:"Substituir o mapa em criação?",aiGeo:"A colocar os locais no mapa…",aiCopied:"Texto copiado. Cole-o na sua IA.",langName:"Portuguese",
+  docTitle:"Crie gratuitamente o seu mapa de viagem interativo para o blog | OneRoadTrip",
+  kicker:"OneRoadTrip · Mapa para blogs",
+  h1:"Crie o seu mapa de viagem interativo e integre-o no seu artigo",
+  lead:"Coloque as suas etapas, adicione textos, fotos e hotéis. Copie o código e cole-o no seu artigo. É gratuito.",
+  signIn:"Entrar", signOut:"Sair",
+  mine:"Os meus mapas", mineEmpty:"Ainda não publicou nenhum mapa.", edit:"Editar", code:"Código", del:"Eliminar",
+  delConfirm:"Eliminar este mapa? Também desaparecerá do seu blog.", delDone:"Mapa eliminado.",
+  newMap:"Novo mapa", newConfirm:"Apagar o mapa em criação?",
+  mapTitle:"Título do mapa", mapTitlePh:"Ex.: 10 dias na Toscana",
+  stepsH:"As suas etapas", addStep:"+ Adicionar uma etapa", stepN:"Etapa {n}", up:"Subir", down:"Descer", remove:"Eliminar a etapa",
+  place:"Local", placePh:"Cidade, monumento, hotel…", placed:"Colocado no mapa", notPlaced:"Escolha um local da lista para o colocar no mapa.", noResult:"Sem resultados", searching:"A pesquisar…",
+  text:"O seu texto", textPh:"O que gostou, as suas dicas…",
+  photos:"Foto", addPhoto:"Adicionar uma foto", photoUrlPh:"ou cole o endereço de uma foto", ok:"OK", uploading:"A enviar a foto…", maxPhotos:"Una foto por etapa.", photoErr:"Não foi possível enviar a foto.",
+  hotel:"Hotel", hotelPhoto:"Foto do hotel", hotelName:"Nome do hotel", hotelUrl:"Link para o hotel (o seu link de afiliado)",
+  leg:"Trajeto desde a etapa {n}", mCar:"Carro", mWalk:"A pé", mTrain:"Comboio", mFerry:"Ferry", mFlight:"Avião", computing:"a calcular…",
+  previewH:"Pré-visualização", previewHint:"É exatamente o que os seus leitores vão ver.", seePreview:"Ver o resultado",
+  pubH:"Publicar e integrar", widgetLang:"Idioma do mapa no seu blog",
+  cgu:"Aceito as <a href=\"{url}\" target=\"_blank\" rel=\"noopener\">condições de utilização dos mapas integrados</a>.",
+  publish:"Publicar o mapa", update:"Atualizar o mapa", publishing:"A publicar…",
+  loginToPublish:"Entre na sua conta para publicar o mapa. É gratuito.",
+  needSteps:"Coloque pelo menos uma etapa no mapa.", needCgu:"Assinale a caixa das condições de utilização.",
+  published:"Mapa publicado.", updated:"Mapa atualizado. O seu blog já mostra a nova versão.", errPub:"Erro ao guardar. Tente novamente.",
+  codeH:"O seu código para copiar", size:"Altura", sS:"Pequeno", sM:"Médio", sL:"Grande", copy:"Copiar o código", copied:"Código copiado.", open:"Ver só o mapa",
+  pw:"Criado com",
+  howH:"Como adicioná-lo ao seu artigo",
+  wpT:"WordPress", wp:"No seu artigo, clique no botão + e escolha o bloco «HTML personalizado». Cole o código e guarde. Com o editor clássico: passe para o separador «Texto» e cole o código onde quiser. Atenção: no WordPress.com, só os planos pagos com plugins aceitam este código. Os sites WordPress instalados num alojamento aceitam-no todos.",
+  bgT:"Blogger", bg:"Abra o seu artigo. Em cima à esquerda, clique no ícone do lápis e escolha «Vista HTML». Cole o código onde quiser, volte à «Vista de composição» e publique.",
+  wxT:"Wix", wx:"Clique em «Adicionar», depois «Incorporar código» e «Incorporar HTML». Escolha «Código», cole o código e ajuste o tamanho da moldura. Num artigo do blog Wix: botão + e depois «HTML».",
+  otT:"Outros sites", ot:"Funciona qualquer ferramenta que aceite um bloco «HTML» ou «Código incorporado»: Squarespace (bloco Código), Webflow (Embed), Jimdo (Widget/HTML), Ghost (cartão HTML).",
+  authTitleLogin:"Entrar", authTitleSignup:"Criar uma conta", email:"Email", pwd:"Palavra-passe", pwd2:"Confirme a palavra-passe",
+  doLogin:"Entrar", doSignup:"Criar a minha conta", toSignup:"Não tem conta? Crie uma", toLogin:"Já tem conta? Entre",
+  google:"Continuar com Google", forgot:"Esqueci-me da palavra-passe", resetSent:"Email de reposição enviado.", pwdMismatch:"As palavras-passe não coincidem.", needEmail:"Indique o seu email.", cancel:"Cancelar",
+  authUnavail:"A ligação à conta está indisponível de momento."
+},
+de:{
+  showCode:"Code zum Kopieren anzeigen",pubOk:"✓ Karte veröffentlicht. Kopiere jetzt den Code und füge ihn in deinen Artikel ein.",opt:"Option",orTxt:"ODER",manualH:"Karte selbst erstellen",manualLead:"Gib einen Titel ein und füge darunter deine Etappen nacheinander hinzu.",aiMiss:"{n} Ort(e) musst du selbst setzen: wähle sie aus der Liste.",aiH:"Meine Karte mit einer KI erstellen",aiLead:"Spare Zeit: Eine KI (ChatGPT, Claude, Gemini…) liest deinen Artikel und bereitet die Karte für dich vor.",ai1:"1. Kopiere diesen Text und füge ihn in deine KI ein. Füge danach den HTML-Code deines Artikels oder seine Adresse hinzu.",aiCopy:"Text für die KI kopieren",ai2:"2. Füge hier die komplette Antwort der KI ein und klicke auf „Meine Karte erstellen“.",aiPastePh:"Antwort der KI hier einfügen",aiGo:"Meine Karte erstellen",aiOk:"Karte mit {n} Etappen erstellt. Prüfe sie vor dem Veröffentlichen.",aiErr:"In diesem Text finde ich keine Karte. Füge die komplette Antwort der KI ein.",aiReplace:"Die Karte in Bearbeitung ersetzen?",aiGeo:"Orte werden auf der Karte gesetzt…",aiCopied:"Text kopiert. Füge ihn in deine KI ein.",langName:"German",
+  docTitle:"Erstelle kostenlos deine interaktive Reisekarte für deinen Blog | OneRoadTrip",
+  kicker:"OneRoadTrip · Karte für Blogs",
+  h1:"Erstelle deine interaktive Reisekarte und binde sie in deinen Artikel ein",
+  lead:"Setze deine Etappen, füge Texte, Fotos und Hotels hinzu. Kopiere den Code und füge ihn in deinen Artikel ein. Kostenlos.",
+  signIn:"Anmelden", signOut:"Abmelden",
+  mine:"Meine Karten", mineEmpty:"Noch keine Karte veröffentlicht.", edit:"Bearbeiten", code:"Code", del:"Löschen",
+  delConfirm:"Diese Karte löschen? Sie verschwindet auch aus deinem Blog.", delDone:"Karte gelöscht.",
+  newMap:"Neue Karte", newConfirm:"Die Karte in Bearbeitung löschen?",
+  mapTitle:"Titel der Karte", mapTitlePh:"z. B. 10 Tage in der Toskana",
+  stepsH:"Deine Etappen", addStep:"+ Etappe hinzufügen", stepN:"Etappe {n}", up:"Nach oben", down:"Nach unten", remove:"Etappe löschen",
+  place:"Ort", placePh:"Stadt, Sehenswürdigkeit, Hotel…", placed:"Auf der Karte gesetzt", notPlaced:"Wähle einen Ort aus der Liste, um ihn auf die Karte zu setzen.", noResult:"Keine Ergebnisse", searching:"Suche…",
+  text:"Dein Text", textPh:"Was dir gefallen hat, deine Tipps…",
+  photos:"Foto", addPhoto:"Foto hinzufügen", photoUrlPh:"oder Adresse eines Fotos einfügen", ok:"OK", uploading:"Foto wird hochgeladen…", maxPhotos:"Ein Foto pro Etappe.", photoErr:"Das Foto konnte nicht hochgeladen werden.",
+  hotel:"Hotel", hotelPhoto:"Foto des Hotels", hotelName:"Name des Hotels", hotelUrl:"Link zum Hotel (dein Affiliate-Link)",
+  leg:"Strecke ab Etappe {n}", mCar:"Auto", mWalk:"Zu Fuß", mTrain:"Zug", mFerry:"Fähre", mFlight:"Flugzeug", computing:"wird berechnet…",
+  previewH:"Vorschau", previewHint:"Genau das sehen deine Leser.", seePreview:"Ergebnis ansehen",
+  pubH:"Veröffentlichen und einbinden", widgetLang:"Sprache der Karte in deinem Blog",
+  cgu:"Ich akzeptiere die <a href=\"{url}\" target=\"_blank\" rel=\"noopener\">Nutzungsbedingungen für eingebundene Karten</a>.",
+  publish:"Karte veröffentlichen", update:"Karte aktualisieren", publishing:"Wird veröffentlicht…",
+  loginToPublish:"Melde dich an, um deine Karte zu veröffentlichen. Kostenlos.",
+  needSteps:"Setze mindestens eine Etappe auf die Karte.", needCgu:"Hake das Kästchen der Nutzungsbedingungen an.",
+  published:"Karte veröffentlicht.", updated:"Karte aktualisiert. Dein Blog zeigt bereits die neue Version.", errPub:"Fehler beim Speichern. Bitte erneut versuchen.",
+  codeH:"Dein Code zum Kopieren", size:"Höhe", sS:"Klein", sM:"Mittel", sL:"Groß", copy:"Code kopieren", copied:"Code kopiert.", open:"Nur die Karte ansehen",
+  pw:"Bereitgestellt von",
+  howH:"So fügst du sie in deinen Artikel ein",
+  wpT:"WordPress", wp:"Klicke in deinem Artikel auf die Schaltfläche + und wähle den Block „Individuelles HTML“. Füge den Code ein und speichere. Im klassischen Editor: Wechsle zum Tab „Text“ und füge den Code an der gewünschten Stelle ein. Achtung: Auf WordPress.com akzeptieren nur kostenpflichtige Tarife mit Plugins diesen Code. Selbst gehostete WordPress-Seiten akzeptieren ihn alle.",
+  bgT:"Blogger", bg:"Öffne deinen Artikel. Klicke oben links auf das Stift-Symbol und wähle „HTML-Ansicht“. Füge den Code an der gewünschten Stelle ein, wechsle zurück zur „Ansicht ‚Schreiben‘“ und veröffentliche.",
+  wxT:"Wix", wx:"Klicke auf „Hinzufügen“, dann „Code einbetten“ und „HTML einbetten“. Wähle „Code“, füge den Code ein und passe die Größe des Rahmens an. In einem Wix-Blogartikel: Schaltfläche +, dann „HTML“.",
+  otT:"Andere Seiten", ot:"Jedes Tool, das einen „HTML“- oder „Code einbetten“-Block akzeptiert, funktioniert: Squarespace (Code-Block), Webflow (Embed), Jimdo (Widget/HTML), Ghost (HTML-Karte).",
+  authTitleLogin:"Anmelden", authTitleSignup:"Konto erstellen", email:"E-Mail", pwd:"Passwort", pwd2:"Passwort bestätigen",
+  doLogin:"Anmelden", doSignup:"Mein Konto erstellen", toSignup:"Kein Konto? Jetzt erstellen", toLogin:"Schon ein Konto? Anmelden",
+  google:"Weiter mit Google", forgot:"Passwort vergessen", resetSent:"E-Mail zum Zurücksetzen gesendet.", pwdMismatch:"Die Passwörter stimmen nicht überein.", needEmail:"Gib deine E-Mail ein.", cancel:"Abbrechen",
+  authUnavail:"Die Anmeldung ist gerade nicht verfügbar."
+},
+nl:{
+  showCode:"Code om te kopiëren tonen",pubOk:"✓ Kaart gepubliceerd. Kopieer nu de code en plak hem in je artikel.",opt:"Optie",orTxt:"OF",manualH:"Zelf mijn kaart maken",manualLead:"Geef een titel en voeg hieronder je etappes een voor een toe.",aiMiss:"{n} plaats(en) zelf plaatsen: kies ze uit de lijst.",aiH:"Mijn kaart maken met AI",aiLead:"Bespaar tijd: een AI (ChatGPT, Claude, Gemini…) leest je artikel en maakt de kaart voor je klaar.",ai1:"1. Kopieer deze tekst en plak hem in je AI. Voeg daarna de HTML-code van je artikel of het webadres toe.",aiCopy:"Tekst voor de AI kopiëren",ai2:"2. Plak hier het volledige antwoord van de AI en klik op ‘Mijn kaart maken’.",aiPastePh:"Plak hier het antwoord van de AI",aiGo:"Mijn kaart maken",aiOk:"Kaart gemaakt met {n} etappes. Controleer ze voor je publiceert.",aiErr:"Ik vind geen kaart in deze tekst. Plak het volledige antwoord van de AI.",aiReplace:"De kaart in bewerking vervangen?",aiGeo:"Plaatsen op de kaart zetten…",aiCopied:"Tekst gekopieerd. Plak hem in je AI.",langName:"Dutch",
+  docTitle:"Maak gratis je interactieve reiskaart voor je blog | OneRoadTrip",
+  kicker:"OneRoadTrip · Kaart voor blogs",
+  h1:"Maak je interactieve reiskaart en zet hem in je artikel",
+  lead:"Zet je etappes op de kaart, voeg teksten, foto's en hotels toe. Kopieer de code en plak hem in je artikel. Gratis.",
+  signIn:"Inloggen", signOut:"Uitloggen",
+  mine:"Mijn kaarten", mineEmpty:"Nog geen kaart gepubliceerd.", edit:"Bewerken", code:"Code", del:"Verwijderen",
+  delConfirm:"Deze kaart verwijderen? Hij verdwijnt ook van je blog.", delDone:"Kaart verwijderd.",
+  newMap:"Nieuwe kaart", newConfirm:"De kaart in bewerking wissen?",
+  mapTitle:"Titel van de kaart", mapTitlePh:"Bijv. 10 dagen in Toscane",
+  stepsH:"Je etappes", addStep:"+ Etappe toevoegen", stepN:"Etappe {n}", up:"Omhoog", down:"Omlaag", remove:"Etappe verwijderen",
+  place:"Plaats", placePh:"Stad, bezienswaardigheid, hotel…", placed:"Op de kaart gezet", notPlaced:"Kies een plaats uit de lijst om hem op de kaart te zetten.", noResult:"Geen resultaten", searching:"Zoeken…",
+  text:"Je tekst", textPh:"Wat je mooi vond, je tips…",
+  photos:"Foto", addPhoto:"Foto toevoegen", photoUrlPh:"of plak het adres van een foto", ok:"OK", uploading:"Foto uploaden…", maxPhotos:"Eén foto per etappe.", photoErr:"De foto kon niet worden geüpload.",
+  hotel:"Hotel", hotelPhoto:"Foto van het hotel", hotelName:"Naam van het hotel", hotelUrl:"Link naar het hotel (je affiliatelink)",
+  leg:"Route vanaf etappe {n}", mCar:"Auto", mWalk:"Te voet", mTrain:"Trein", mFerry:"Veerboot", mFlight:"Vliegtuig", computing:"berekenen…",
+  previewH:"Voorbeeld", previewHint:"Precies dit zien je lezers.", seePreview:"Resultaat bekijken",
+  pubH:"Publiceren en insluiten", widgetLang:"Taal van de kaart op je blog",
+  cgu:"Ik ga akkoord met de <a href=\"{url}\" target=\"_blank\" rel=\"noopener\">gebruiksvoorwaarden voor ingesloten kaarten</a>.",
+  publish:"Kaart publiceren", update:"Kaart bijwerken", publishing:"Publiceren…",
+  loginToPublish:"Log in om je kaart te publiceren. Gratis.",
+  needSteps:"Zet minstens één etappe op de kaart.", needCgu:"Vink het vakje van de gebruiksvoorwaarden aan.",
+  published:"Kaart gepubliceerd.", updated:"Kaart bijgewerkt. Je blog toont al de nieuwe versie.", errPub:"Fout bij het opslaan. Probeer het opnieuw.",
+  codeH:"Je code om te kopiëren", size:"Hoogte", sS:"Klein", sM:"Middel", sL:"Groot", copy:"Code kopiëren", copied:"Code gekopieerd.", open:"Alleen de kaart bekijken",
+  pw:"Mogelijk gemaakt door",
+  howH:"Zo voeg je hem toe aan je artikel",
+  wpT:"WordPress", wp:"Klik in je artikel op de knop + en kies het blok ‘Aangepaste HTML’. Plak de code en sla op. In de klassieke editor: ga naar het tabblad ‘Tekst’ en plak de code op de gewenste plek. Let op: op WordPress.com accepteren alleen betaalde abonnementen met plugins deze code. Zelf gehoste WordPress-sites accepteren hem allemaal.",
+  bgT:"Blogger", bg:"Open je artikel. Klik linksboven op het potloodicoon en kies ‘HTML-weergave’. Plak de code op de gewenste plek, ga terug naar ‘Opstelweergave’ en publiceer.",
+  wxT:"Wix", wx:"Klik op ‘Toevoegen’, dan ‘Code insluiten’ en ‘HTML insluiten’. Kies ‘Code’, plak de code en pas de grootte van het kader aan. In een Wix-blogartikel: knop + en dan ‘HTML’.",
+  otT:"Andere sites", ot:"Elke tool die een ‘HTML’- of ‘Code insluiten’-blok accepteert, werkt: Squarespace (Code-blok), Webflow (Embed), Jimdo (Widget/HTML), Ghost (HTML-kaart).",
+  authTitleLogin:"Inloggen", authTitleSignup:"Account aanmaken", email:"E-mail", pwd:"Wachtwoord", pwd2:"Bevestig het wachtwoord",
+  doLogin:"Inloggen", doSignup:"Mijn account aanmaken", toSignup:"Geen account? Maak er een", toLogin:"Al een account? Log in",
+  google:"Doorgaan met Google", forgot:"Wachtwoord vergeten", resetSent:"Herstelmail verzonden.", pwdMismatch:"De wachtwoorden komen niet overeen.", needEmail:"Vul je e-mail in.", cancel:"Annuleren",
+  authUnavail:"Inloggen is op dit moment niet beschikbaar."
+}
+};
+
+
+/* ================= PAGE DE CRÉATION ================= */
+function runEditor(){
+
+(function(){
+var LANGS=["fr","en","es","it","pt","de","nl"];
+var DRAFT_KEY="ort_carte_draft_v1", LANG_KEY="ort_carte_lang";
+var COL="cartes";
+var SITE="https://www.oneroadtrip.com";
+var CGU_VERSION="2026-12";
+
+/* ---------- Langue : ?lang= puis choix mémorisé puis navigateur ---------- */
+function detectLang(){
+  var q=(new URLSearchParams(location.search).get("lang")||"").toLowerCase();
+  if(LANGS.indexOf(q)>=0) return q;
+  try{var s=localStorage.getItem(LANG_KEY); if(LANGS.indexOf(s)>=0) return s;}catch(e){}
+  var n=(navigator.language||"en").slice(0,2).toLowerCase();
+  return LANGS.indexOf(n)>=0?n:"en";
+}
+var LANG=detectLang();
+function d(){return CC_I18N[LANG]||CC_I18N.en;}
+function $(s,r){return (r||document).querySelector(s);}
+function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function fixImg(u){
+  /* Les blogs mettent souvent une mini-image floue en attendant le chargement : on demande la vraie photo */
+  u=String(u||"");
+  var w=u.match(/^(https:\/\/static\.wixstatic\.com\/media\/[^\/]+)\/v1\/[^\/]+\/[^\/]+\/([^\/?#]+)/);
+  if(w)return w[1]+"/v1/fit/w_1000,h_1000,al_c,q_85/"+w[2];
+  var wp=u.match(/^(.*)-(\d{2,4})x(\d{2,4})(\.(?:jpe?g|png|webp))(\?.*)?$/i);
+  if(wp&&+wp[2]<400&&+wp[3]<400)return wp[1]+wp[4];
+  return u;
+}
+function safeUrl(u){u=String(u||"").trim();return /^https?:\/\/[^\s]+$/i.test(u)?u:"";}
+function toast(msg,kind){var t=$("#toast");t.textContent=msg;t.className="toast show "+(kind||"");clearTimeout(toast._t);toast._t=setTimeout(function(){t.className="toast";},3200);}
+function applyI18n(root){
+  var D=d();
+  $$("[data-i]",root).forEach(function(el){var k=el.getAttribute("data-i");if(D[k]!=null)el.textContent=D[k];});
+  $$("[data-ph]",root).forEach(function(el){var k=el.getAttribute("data-ph");if(D[k]!=null)el.placeholder=D[k];});
+}
+function setLang(l){
+  LANG=l;try{localStorage.setItem(LANG_KEY,l);}catch(e){}
+  document.documentElement.lang=l;$("#uiLang").value=l;
+  document.title=d().docTitle;
+  var md=document.querySelector('meta[name="description"]');if(md)md.content=d().lead;
+  applyI18n(document);
+  $("#cguTxt").innerHTML=d().cgu.replace("{url}",location.pathname+"?conditions=1&lang="+l);
+  try{var u=new URL(location.href);u.searchParams.set("lang",l);history.replaceState(null,"",u);}catch(e){}
+  renderSteps();updateAccountUI();renderMine();updatePubBtn();
+  if(!state.id) $("#wLang").value=l;
+  if(state.id) buildCode();
+  loadPreview();
+}
+
+/* ---------- État ---------- */
+function blankStep(){return {name:"",lat:null,lon:null,text:"",photos:[],hotel:{name:"",url:""},mode:"car"};}
+var state={id:null,title:"",wlang:null,steps:[blankStep()]};
+var legs={}; /* cache des trajets calculés */
+function saveDraft(){try{localStorage.setItem(DRAFT_KEY,JSON.stringify({state:state,legs:legs}));}catch(e){}}
+function loadDraft(){
+  try{var j=JSON.parse(localStorage.getItem(DRAFT_KEY)||"null");
+    if(j&&j.state&&Array.isArray(j.state.steps)){state=j.state;legs=j.legs||{};if(!state.steps.length)state.steps=[blankStep()];}
+  }catch(e){}
+}
+
+/* ---------- Recherche de lieux (villes, monuments, hôtels) ---------- */
+function geocode(q,near){
+  var p=new URLSearchParams({q:q,limit:"7"});
+  if(near&&near.lat!=null){p.set("lat",(+near.lat).toFixed(3));p.set("lon",(+near.lon).toFixed(3));}
+  if(["en","de","fr"].indexOf(LANG)>=0) p.set("lang",LANG);
+  return fetch("https://photon.komoot.io/api/?"+p.toString()).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(j){
+    return (j.features||[]).map(function(f){
+      var pr=f.properties||{},c=(f.geometry||{}).coordinates||[];
+      var where=[pr.city&&pr.city!==pr.name?pr.city:"",pr.state||"",pr.country||""].filter(Boolean).join(", ");
+      var big={county:1,state:1,country:1,region:1}[pr.type]?1:0;
+      return {name:pr.name||pr.street||q,where:where,lat:c[1],lon:c[0],big:big,cc:(pr.countrycode||"").toUpperCase(),street:(pr.osm_key==="highway"||pr.osm_key==="building")?1:0};
+    }).filter(function(x){return isFinite(x.lat)&&isFinite(x.lon);})
+      .map(function(x,k){x.k=k;return x;}).sort(function(a,b){return (a.big-b.big)||(a.k-b.k);}); /* villes et lieux avant les régions */
+  }).catch(function(){
+    /* Secours : recherche de villes du site */
+    return fetch("/.netlify/functions/citysearch?"+new URLSearchParams({q:q,lang:LANG,limit:"7"})).then(function(r){return r.ok?r.json():{items:[]};}).then(function(j){
+      return (j.items||[]).map(function(it){return {name:it.displayName||it.name,where:[it.admin1,it.countryCode].filter(Boolean).join(", "),lat:it.lat,lon:it.lon};});
+    }).catch(function(){return [];});
+  });
+}
+
+/* ---------- Trajets : distance, temps et tracé ---------- */
+function hav(a,b){var R=6371,r=Math.PI/180,dl=(b[0]-a[0])*r,dn=(b[1]-a[1])*r;var s=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dn/2)*Math.sin(dn/2);return 2*R*Math.asin(Math.sqrt(s));}
+function simplify(pts,tol){
+  if(pts.length<3) return pts;
+  var keep=new Uint8Array(pts.length);keep[0]=keep[pts.length-1]=1;var stack=[[0,pts.length-1]];
+  while(stack.length){var s=stack.pop(),a=pts[s[0]],b=pts[s[1]],md=0,mi=-1;
+    for(var i=s[0]+1;i<s[1];i++){var p=pts[i],dx=b[1]-a[1],dy=b[0]-a[0],L2=dx*dx+dy*dy,t=L2?((p[1]-a[1])*dx+(p[0]-a[0])*dy)/L2:0;t=Math.max(0,Math.min(1,t));
+      var ex=a[1]+t*dx-p[1],ey=a[0]+t*dy-p[0],dd=ex*ex+ey*ey;if(dd>md){md=dd;mi=i;}}
+    if(mi>=0&&md>tol*tol){keep[mi]=1;stack.push([s[0],mi],[mi,s[1]]);}}
+  return pts.filter(function(_,i){return keep[i];});
+}
+function encode(pts){
+  var out="",pl=0,pn=0;
+  function enc(v){v=v<0?~(v<<1):(v<<1);var s="";while(v>=32){s+=String.fromCharCode((32|(v&31))+63);v>>=5;}return s+String.fromCharCode(v+63);}
+  pts.forEach(function(p){var la=Math.round(p[0]*1e5),lo=Math.round(p[1]*1e5);out+=enc(la-pl)+enc(lo-pn);pl=la;pn=lo;});
+  return out;
+}
+function legKey(a,b,mode){return mode+":"+a.lat.toFixed(5)+","+a.lon.toFixed(5)+";"+b.lat.toFixed(5)+","+b.lon.toFixed(5);}
+var pending={};
+function computeLeg(a,b,mode){
+  var k=legKey(a,b,mode);
+  if(legs[k]) return Promise.resolve(legs[k]);
+  if(pending[k]) return pending[k];
+  var A=[a.lat,a.lon],B=[b.lat,b.lon];
+  var straight={mode:mode,km:Math.round(hav(A,B)),min:null,g:""};
+  var speed={train:80,ferry:30,flight:600}[mode];
+  if(speed){straight.min=Math.round(straight.km/speed*60)+(mode==="flight"?90:0);legs[k]=straight;return Promise.resolve(straight);}
+  var rmode=mode==="walk"?"walking":"driving";
+  if(typeof ORT_ROUTING==="undefined"||!ORT_ROUTING.calculateOSRMRoute){legs[k]=straight;return Promise.resolve(straight);}
+  pending[k]=ORT_ROUTING.calculateOSRMRoute([A,B],rmode).then(function(res){
+    var leg=straight;
+    if(res&&res.type!=="fallback"&&res.coordinates&&res.coordinates.length>1){
+      var pts=simplify(res.coordinates,0.0004);
+      if(pts.length>600){var st=Math.ceil(pts.length/600);pts=pts.filter(function(_,i){return i%st===0||i===pts.length-1;});}
+      leg={mode:mode,km:res.distance!=null?Math.round(res.distance/100)/10:straight.km,min:res.duration!=null?Math.round(res.duration/60):null,g:encode(pts)};
+    }
+    legs[k]=leg;delete pending[k];return leg;
+  }).catch(function(){delete pending[k];legs[k]=straight;return straight;});
+  return pending[k];
+}
+function fmtMin(m){if(m==null)return "";m=Math.round(m);if(m<60)return m+" min";var h=Math.floor(m/60),r=m%60;return h+" h"+(r?" "+(r<10?"0":"")+r:"");}
+function placedSteps(){return state.steps.filter(function(s){return s.lat!=null&&s.lon!=null;});}
+function refreshLegs(){
+  var ps=placedSteps(),jobs=[];
+  for(var i=1;i<ps.length;i++){(function(a,b){jobs.push(computeLeg(a,b,b.mode||"car"));})(ps[i-1],ps[i]);}
+  return Promise.all(jobs).then(function(res){saveDraft();paintLegs();return res;});
+}
+function paintLegs(){
+  var nodes=$$("#steps .step"),prevPlaced=null,prevIdx=-1;
+  state.steps.forEach(function(s,i){
+    var row=$(".legrow",nodes[i]);if(!row)return;
+    if(i===0){row.classList.add("hidden");}
+    else{
+      row.classList.remove("hidden");
+      $(".leg-l",row).textContent=d().leg.replace("{n}",prevIdx>=0?prevIdx+1:i);
+      var lv=$(".lv",row);
+      if(prevPlaced&&s.lat!=null){
+        var l=legs[legKey(prevPlaced,s,s.mode||"car")];
+        lv.textContent=l?[(l.km>=10?Math.round(l.km):l.km)+" km",fmtMin(l.min)].filter(Boolean).join(" · "):d().computing;
+      } else lv.textContent="";
+    }
+    if(s.lat!=null){prevPlaced=s;prevIdx=i;}
+  });
+}
+
+/* ---------- Données publiées (lues par carte.html) ---------- */
+function buildData(){
+  var ps=placedSteps(),out={v:1,title:(state.title||"").trim().slice(0,90),steps:[],legs:[]};
+  ps.forEach(function(s,i){
+    out.steps.push({name:(s.name||"").slice(0,90),lat:+(+s.lat).toFixed(6),lon:+(+s.lon).toFixed(6),text:(s.text||"").slice(0,1500),
+      photos:(s.photos||[]).map(safeUrl).filter(Boolean).slice(0,5),
+      hotel:{name:((s.hotel||{}).name||"").slice(0,90),url:safeUrl((s.hotel||{}).url),photo:safeUrl((s.hotel||{}).photo)}});
+    if(i>0){var l=legs[legKey(ps[i-1],s,s.mode||"car")]||{mode:s.mode||"car",km:null,min:null,g:""};out.legs.push({mode:l.mode,km:l.km,min:l.min,g:l.g||""});}
+  });
+  return out;
+}
+
+/* ---------- Aperçu ---------- */
+var pvReady=false,pvTimer=null;
+function loadPreview(){pvReady=false;$("#pv").src=location.pathname+"?preview=1&lang="+($("#wLang").value||LANG);}
+window.addEventListener("message",function(e){if(e.origin!==location.origin)return;if(e.data&&e.data.type==="ort-carte-ready"){pvReady=true;pushPreview();}});
+function pushPreview(){if(!pvReady)return;try{$("#pv").contentWindow.postMessage({type:"ort-carte-preview",data:buildData()},location.origin);}catch(e){}}
+function changed(rel){saveDraft();clearTimeout(pvTimer);pvTimer=setTimeout(function(){if(rel)refreshLegs().then(pushPreview);else pushPreview();},250);}
+
+/* ---------- Étapes ---------- */
+function renderSteps(){
+  var box=$("#steps");box.innerHTML="";
+  state.steps.forEach(function(s,i){box.appendChild(stepNode(s,i));});
+  paintLegs();
+}
+function stepNode(s,i){
+  var n=document.importNode($("#tplStep").content,true).firstElementChild;applyI18n(n);
+  var D=d();
+  $(".num",n).textContent=i+1;
+  $(".nm",n).textContent=s.name||D.stepN.replace("{n}",i+1);
+  $('[data-act="up"]',n).title=D.up;$('[data-act="down"]',n).title=D.down;$('[data-act="del"]',n).title=D.remove;
+  var q=$('[data-f="q"]',n),ac=$(".ac",n),pl=$(".placed",n);
+  q.value=s.name||"";
+  function showPlaced(){if(s.lat!=null){pl.textContent="📍 "+D.placed;pl.className="placed ok";}else{pl.textContent=D.notPlaced;pl.className="placed";}}
+  showPlaced();
+  var t=null,seq=0;
+  q.addEventListener("input",function(){
+    s.name=q.value;s.lat=null;s.lon=null;showPlaced();$(".nm",n).textContent=q.value||D.stepN.replace("{n}",i+1);
+    clearTimeout(t);var v=q.value.trim();if(v.length<2){ac.classList.remove("open");changed(true);return;}
+    ac.innerHTML='<div class="empty">'+esc(D.searching)+'</div>';ac.classList.add("open");
+    var my=++seq;
+    t=setTimeout(function(){var near=null;for(var j=i-1;j>=0;j--){if(state.steps[j].lat!=null){near=state.steps[j];break;}}geocode(v,near).then(function(list){
+      if(my!==seq)return;
+      if(!list.length){ac.innerHTML='<div class="empty">'+esc(D.noResult)+'</div>';return;}
+      ac.innerHTML=list.map(function(it,k){return '<button type="button" data-k="'+k+'">'+esc(it.name)+(it.where?' <small>'+esc(it.where)+'</small>':"")+'</button>';}).join("");
+      $$("button",ac).forEach(function(b){b.addEventListener("click",function(){
+        var it=list[+b.dataset.k];s.name=it.name;s.lat=it.lat;s.lon=it.lon;q.value=it.name;$(".nm",n).textContent=it.name;
+        ac.classList.remove("open");showPlaced();paintLegs();changed(true);
+      });});
+    });},350);
+    changed(true);
+  });
+  q.addEventListener("blur",function(){setTimeout(function(){ac.classList.remove("open");},200);});
+  var mode=$('[data-f="mode"]',n);mode.value=s.mode||"car";
+  mode.addEventListener("change",function(){s.mode=mode.value;paintLegs();changed(true);});
+  var tx=$('[data-f="text"]',n);tx.value=s.text||"";tx.addEventListener("input",function(){s.text=tx.value;changed(false);});
+  var hn=$('[data-f="hname"]',n),hu=$('[data-f="hurl"]',n);s.hotel=s.hotel||{name:"",url:""};
+  hn.value=s.hotel.name||"";hu.value=s.hotel.url||"";
+  hn.addEventListener("input",function(){s.hotel.name=hn.value;changed(false);});
+  hu.addEventListener("input",function(){s.hotel.url=hu.value.trim();changed(false);});
+  var hth=$(".hthumb",n),hprog=$(".hprog",n),hpu=$('[data-f="hpurl"]',n);
+  function paintHotelPhoto(){
+    hth.innerHTML=s.hotel.photo?'<div class="thumb"><img src="'+esc(s.hotel.photo)+'" alt=""><button type="button">✕</button></div>':"";
+    var bx=$("button",hth);if(bx)bx.addEventListener("click",function(){s.hotel.photo="";paintHotelPhoto();changed(false);});
+  }
+  paintHotelPhoto();
+  $('[data-act="hpurl"]',n).addEventListener("click",function(){var u=safeUrl(hpu.value);if(u){s.hotel.photo=u;hpu.value="";paintHotelPhoto();changed(false);}});
+  $('[data-f="hfile"]',n).addEventListener("change",function(e){
+    var f=(e.target.files||[])[0];e.target.value="";if(!f)return;
+    if(!fbUser){toast(d().loginToPublish,"err");openAuth();return;}
+    hprog.textContent=D.uploading;
+    uploadPhoto(f,function(pc){hprog.textContent=D.uploading+" "+pc+" %";}).then(function(url){s.hotel.photo=url;paintHotelPhoto();changed(false);})
+      .catch(function(){toast(D.photoErr,"err");}).then(function(){hprog.textContent="";});
+  });
+  /* Photos */
+  var th=$(".thumbs",n),prog=$(".prog",n);
+  function paintThumbs(){
+    th.innerHTML=(s.photos||[]).map(function(u,k){return '<div class="thumb"><img src="'+esc(u)+'" alt=""><button type="button" data-k="'+k+'">✕</button></div>';}).join("");
+    $$("button",th).forEach(function(b){b.addEventListener("click",function(){s.photos.splice(+b.dataset.k,1);paintThumbs();changed(false);});});
+  }
+  paintThumbs();
+  function addPhotoUrl(u){if((s.photos||[]).length>=1){toast(D.maxPhotos,"err");return false;}s.photos.push(u);paintThumbs();changed(false);return true;}
+  var pu=$('[data-f="purl"]',n);
+  $('[data-act="purl"]',n).addEventListener("click",function(){var u=safeUrl(pu.value);if(u&&addPhotoUrl(u))pu.value="";});
+  $('[data-f="file"]',n).addEventListener("change",function(e){
+    var files=Array.prototype.slice.call(e.target.files||[]);e.target.value="";
+    if(!files.length)return;
+    if(!fbUser){toast(d().loginToPublish,"err");openAuth();return;}
+    var room=1-(s.photos||[]).length;if(room<=0){toast(D.maxPhotos,"err");return;}
+    files.slice(0,room).reduce(function(p,f){return p.then(function(){
+      prog.textContent=D.uploading;
+      return uploadPhoto(f,function(pc){prog.textContent=D.uploading+" "+pc+" %";}).then(function(url){addPhotoUrl(url);}).catch(function(){toast(D.photoErr,"err");});
+    });},Promise.resolve()).then(function(){prog.textContent="";});
+  });
+  /* Outils */
+  $('[data-act="up"]',n).addEventListener("click",function(){if(i>0){var x=state.steps.splice(i,1)[0];state.steps.splice(i-1,0,x);renderSteps();changed(true);}});
+  $('[data-act="down"]',n).addEventListener("click",function(){if(i<state.steps.length-1){var x=state.steps.splice(i,1)[0];state.steps.splice(i+1,0,x);renderSteps();changed(true);}});
+  $('[data-act="del"]',n).addEventListener("click",function(){state.steps.splice(i,1);if(!state.steps.length)state.steps.push(blankStep());renderSteps();changed(true);});
+  return n;
+}
+$("#addStep").addEventListener("click",function(){state.steps.push(blankStep());renderSteps();var last=$$("#steps .step").pop();if(last){last.scrollIntoView({behavior:"smooth",block:"center"});$('[data-f="q"]',last).focus();}saveDraft();});
+$("#mapTitle").addEventListener("input",function(){state.title=$("#mapTitle").value;changed(false);});
+
+/* ---------- Firebase : connexion, photos, publication ---------- */
+var fbUser=null,_db=null,_st=null;
+function fbReady(){return typeof firebase!=="undefined"&&firebase.apps&&firebase.apps.length>0;}
+function initFirebase(){
+  if(typeof firebase==="undefined")return false;
+  try{
+    if(!firebase.apps.length){
+      var cfg=window.__FIREBASE_CONFIG__||(window.ORT_CONFIG&&(window.ORT_CONFIG.PROD||window.ORT_CONFIG.PREPROD));
+      if(!cfg||!cfg.apiKey)return false;
+      firebase.initializeApp(cfg);
+    }
+    firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function(){});
+    _db=firebase.firestore();
+    try{_st=firebase.app().storage("gs://oneroadtrip-prod.firebasestorage.app");}catch(e){try{_st=firebase.storage();}catch(e2){}}
+    firebase.auth().onAuthStateChanged(function(u){fbUser=u;updateAccountUI();updatePubBtn();loadMine();});
+    return true;
+  }catch(e){console.warn("[CARTE] Firebase:",e&&e.message);return false;}
+}
+function updateAccountUI(){
+  var el=$("#acct");el.innerHTML="";var D=d();
+  if(fbUser){
+    var em=document.createElement("span");em.className="acct-email";em.textContent=(fbUser.email||fbUser.displayName||"")+" ";
+    var b=document.createElement("button");b.textContent=D.signOut;b.addEventListener("click",function(){firebase.auth().signOut();});
+    el.appendChild(em);el.appendChild(b);
+  } else {
+    var bi=document.createElement("button");bi.textContent=D.signIn;bi.addEventListener("click",openAuth);el.appendChild(bi);
+  }
+}
+var authMode="login";
+function auErr(m){var e=$("#auErr");e.textContent=m||"";e.style.display=m?"block":"none";}
+function paintAuth(){var D=d();$("#auTitle").textContent=authMode==="signup"?D.authTitleSignup:D.authTitleLogin;$("#auDo").textContent=authMode==="signup"?D.doSignup:D.doLogin;$("#auToggle").textContent=authMode==="signup"?D.toLogin:D.toSignup;$("#auPwd2Wrap").classList.toggle("hidden",authMode!=="signup");auErr("");}
+function openAuth(){if(!fbReady()){toast(d().authUnavail,"err");return;}authMode="login";paintAuth();$("#dlgAuth").showModal();}
+function closeAuth(){if($("#dlgAuth").open)$("#dlgAuth").close();}
+$("#auClose").addEventListener("click",closeAuth);
+$("#auToggle").addEventListener("click",function(){authMode=authMode==="signup"?"login":"signup";paintAuth();});
+$("#auGoogle").addEventListener("click",function(){var p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});firebase.auth().signInWithPopup(p).then(closeAuth).catch(function(e){auErr(e&&e.message||"Error");});});
+$("#auForgot").addEventListener("click",function(){var em=$("#auEmail").value.trim();if(!em){auErr(d().needEmail);return;}firebase.auth().sendPasswordResetEmail(em).then(function(){toast(d().resetSent,"ok");}).catch(function(e){auErr(e&&e.message||"Error");});});
+$("#auDo").addEventListener("click",function(){
+  var em=$("#auEmail").value.trim(),pw=$("#auPwd").value;if(!em){auErr(d().needEmail);return;}if(!pw){auErr(d().pwd);return;}
+  var A=firebase.auth();
+  if(authMode==="signup"){
+    if(pw!==$("#auPwd2").value){auErr(d().pwdMismatch);return;}
+    A.createUserWithEmailAndPassword(em,pw).then(function(c){try{c.user.sendEmailVerification();}catch(e){}closeAuth();}).catch(function(e){auErr(e&&e.message||"Error");});
+  } else A.signInWithEmailAndPassword(em,pw).then(closeAuth).catch(function(e){auErr(e&&e.message||"Error");});
+});
+function compressImage(file,maxPx,q){
+  return new Promise(function(ok,ko){var img=new Image(),u=URL.createObjectURL(file);
+    img.onload=function(){var w=img.width,h=img.height,m=maxPx;if(w>m||h>m){if(w>=h){h=Math.round(h*m/w);w=m;}else{w=Math.round(w*m/h);h=m;}}
+      var c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(img,0,0,w,h);URL.revokeObjectURL(u);
+      c.toBlob(function(b){b?ok(b):ko(new Error("compress"));},"image/jpeg",q);};
+    img.onerror=function(){URL.revokeObjectURL(u);ko(new Error("image"));};img.src=u;});
+}
+function uploadPhoto(file,onP){
+  return new Promise(function(ok,ko){
+    if(!_st||!fbUser){ko(new Error("auth"));return;}
+    compressImage(file,1400,0.8).then(function(blob){
+      var ref=_st.ref().child("creator_uploads/"+fbUser.uid+"/carte-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7)+".jpg");
+      var task=ref.put(blob,{contentType:"image/jpeg",cacheControl:"public,max-age=31536000"});
+      task.on("state_changed",function(s){if(onP)onP(Math.round(s.bytesTransferred/s.totalBytes*100));},ko,function(){task.snapshot.ref.getDownloadURL().then(ok).catch(ko);});
+    }).catch(ko);
+  });
+}
+function genId(){
+  /* Chaque carte porte son nom : titre simplifié + 4 caractères pour éviter les doublons (ex. road-trip-sri-lanka-k3x9) */
+  var a="abcdefghijkmnopqrstuvwxyz23456789",suf="";var r=new Uint8Array(4);
+  try{crypto.getRandomValues(r);}catch(e){for(var j=0;j<4;j++)r[j]=Math.random()*255;}
+  for(var i=0;i<4;i++)suf+=a[r[i]%a.length];
+  var base=String(state.title||(placedSteps()[0]||{}).name||"carte").normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+    .toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,40).replace(/-+$/,"")||"carte";
+  return base+"-"+suf;
+}
+function updatePubBtn(){var t=state.id?d().update:d().publish;$("#btnPub").textContent=t;var f=$("#pubFloat");if(f){f.textContent=t;f.disabled=$("#btnPub").disabled;}}
+$("#pubFloat").addEventListener("click",function(){
+  /* Bouton flottant : publie directement si tout est prêt, sinon amène à la case des conditions */
+  if(placedSteps().length&&fbUser&&!$("#cgu").checked){$("#pubBlock").scrollIntoView({behavior:"smooth",block:"center"});$("#cgu").focus();toast(d().needCgu,"err");return;}
+  $("#btnPub").click();
+});
+$("#btnPub").addEventListener("click",function(){
+  var D=d();
+  if(!placedSteps().length){toast(D.needSteps,"err");return;}
+  if(!fbReady()){toast(D.authUnavail,"err");return;}
+  if(!fbUser){toast(D.loginToPublish,"err");openAuth();return;}
+  if(!$("#cgu").checked){toast(D.needCgu,"err");return;}
+  var btn=$("#btnPub");btn.disabled=true;btn.textContent=D.publishing;$("#pubFloat").disabled=true;$("#pubFloat").textContent=D.publishing;
+  refreshLegs().then(function(){
+    var data=buildData(),wl=$("#wLang").value||LANG,ts=firebase.firestore.FieldValue.serverTimestamp();
+    var isNew=!state.id;if(isNew)state.id=genId();
+    var ref=_db.collection(COL).doc(state.id);
+    var p=isNew
+      ? ref.set({owner:fbUser.uid,status:"active",title:data.title,lang:wl,steps:data.steps.length,data:JSON.stringify(data),cguAccepted:true,cguVersion:CGU_VERSION,createdAt:ts,updatedAt:ts})
+      : ref.update({title:data.title,lang:wl,steps:data.steps.length,data:JSON.stringify(data),cguAccepted:true,cguVersion:CGU_VERSION,updatedAt:ts});
+    return p.then(function(){
+      state.wlang=wl;saveDraft();toast(isNew?D.published:D.updated,"ok");buildCode();openCode();loadMine();
+    }).catch(function(e){if(isNew)state.id=null;console.error(e);toast(D.errPub+" "+(e&&e.code||""),"err");});
+  }).then(function(){btn.disabled=false;updatePubBtn();});
+});
+$("#btnNew").addEventListener("click",function(){
+  if(!confirm(d().newConfirm))return;
+  state={id:null,title:"",wlang:null,steps:[blankStep()]};legs={};saveDraft();
+  $("#mapTitle").value="";$("#cgu").checked=false;$("#btnShowCode").classList.add("hidden");$("#wLang").value=LANG;
+  renderSteps();updatePubBtn();pushPreview();window.scrollTo({top:0,behavior:"smooth"});
+});
+
+
+/* ---------- Création automatique par une IA ---------- */
+function aiPrompt(){
+  var L=d().langName||"English";
+  return [
+"You are helping a travel blogger turn one of their blog posts into an interactive map on OneRoadTrip.com.",
+"At the end of this message I give you my article (its HTML code or its web address). Read it carefully and do the following.",
+"IMPORTANT: write your whole answer in "+L+": the explanation box, the trip title and every place description. If the article is in another language, translate.",
+"",
+"1. List the places of the trip in the order of the article: cities, villages, sites, parks. Maximum 25. Skip places only mentioned in passing.",
+"2. For each place, give:",
+"   - name: the place name as usually written, in "+L+";",
+"   - search: the place name as written on maps, in English or in the local language (example: Munduk Waterfall, Tegallalang Rice Terrace, Ubud Monkey Forest), used to locate it;",
+"   - country: ISO 3166 two-letter country code;",
+"   - lat and lon: MANDATORY decimal coordinates of the place, 5 decimals. NEVER null. Find them yourself (search the web if you can). Use the article context to choose the right place when several places share the same name (region, previous and next stops, travel times given in the article);",
+"   - text: a short description of 1 to 3 sentences, based ONLY on the article, written in "+L+". Invent nothing;",
+"   - photo: the address of ONE image from the article that shows this place, in its LARGEST version (biggest srcset entry or data-src). Never a thumbnail or a blurred placeholder (small w_ or h_ values, blur, lazy-load images). Absolute https address taken from the article. null if there is none. Never invent an address, never take an image from another site;",
+"   - hotel: the hotel the article recommends for this place, if there is one: name, url = the exact link from the article (keep all affiliate parameters unchanged), photo = address of one image of this hotel found in the article or null. If no hotel: null;",
+"   - mode: how the traveller gets there from the previous place: car, walk, train, ferry or flight (car if unknown).",
+"3. BEFORE answering, check everything yourself:",
+"   - every place has real coordinates, and they point to the place described in the article, in the right region of the right country;",
+"   - the distance between two consecutive places matches the article (a stop reached by car in 1 hour cannot be 900 km away). If not, you picked a homonym: fix it;",
+"   - every photo and hotel address really appears in the article, unchanged;",
+"   - the JSON is valid.",
+"   Fix any error before answering. Do not mention this check in your answer.",
+"4. Answer with exactly two parts, nothing else:",
+"",
+"PART A. A framed box titled with the equivalent of \"How to create your map\", written in "+L+", with these steps:",
+"   1) Copy the code block of part B (copy button at the top right of the block).",
+"   2) Open https://www.oneroadtrip.com/creer-carte.html and sign in (free).",
+"   3) In the box \""+d().aiH+"\", paste the code and click \""+d().aiGo+"\".",
+"   4) Check each place, the texts, photos and hotels. Fix them if needed.",
+"   5) Tick the terms of use, click \""+d().publish+"\", choose the height, click \""+d().copy+"\".",
+"   6) In your article, add an HTML block where the map should appear and paste the code: WordPress = \"Custom HTML\" block; Blogger = pencil icon then \"HTML view\"; Wix = Add, Embed Code, Embed HTML. Then update the article.",
+"   Keep the button names exactly as written above: they are the ones shown on the site.",
+"",
+"PART B. One single code block containing ONLY this JSON, valid, double quotes, no comments. null is allowed only for photo and hotel:",
+"Coordinates are numbers, never null.",
+"{\"oneroadtrip_carte\":1,\"title\":\"short title of the trip, in "+L+"\",\"steps\":[{\"name\":\"\",\"search\":\"\",\"country\":\"\",\"lat\":0.00000,\"lon\":0.00000,\"text\":\"\",\"photo\":null,\"hotel\":{\"name\":\"\",\"url\":\"\",\"photo\":null},\"mode\":\"car\"}]}",
+"",
+"My article:",
+""].join("\n");
+}
+$("#aiCopy").addEventListener("click",function(){
+  var t=aiPrompt();
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).catch(function(){
+    var ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove();
+  }).then(function(){toast(d().aiCopied,"ok");});
+});
+function aiParse(txt){
+  txt=String(txt||"");
+  var i=txt.indexOf("{"),j=txt.lastIndexOf("}");
+  while(i>=0&&j>i){
+    try{var o=JSON.parse(txt.slice(i,j+1));if(o&&Array.isArray(o.steps))return o;}catch(e){}
+    i=txt.indexOf("{",i+1);
+  }
+  return null;
+}
+function num(v){v=parseFloat(v);return isFinite(v)?v:null;}
+$("#aiGo").addEventListener("click",function(){
+  var D=d(),o=aiParse($("#aiIn").value);
+  if(!o||!o.steps.length){toast(D.aiErr,"err");return;}
+  var used=placedSteps().length||state.steps.some(function(x){return x.name;});
+  if(used&&!confirm(D.aiReplace))return;
+  var MODES={car:1,walk:1,train:1,ferry:1,flight:1};
+  var steps=o.steps.slice(0,25).map(function(x){
+    x=x||{};var h=x.hotel||{};
+    var lat=num(x.lat),lon=num(x.lon);
+    if(lat==null||lon==null||Math.abs(lat)>90||Math.abs(lon)>180||(lat===0&&lon===0)){lat=null;lon=null;}
+    var ph=fixImg(safeUrl(x.photo)||(Array.isArray(x.photos)?safeUrl(x.photos[0]):""));
+    return {name:String(x.name||"").slice(0,90),search:String(x.search||"").slice(0,120),country:String(x.country||"").slice(0,2).toUpperCase(),lat:lat,lon:lon,
+      text:String(x.text||"").slice(0,1500),photos:ph?[ph]:[],
+      hotel:{name:String(h.name||"").slice(0,90),url:safeUrl(h.url),photo:fixImg(safeUrl(h.photo))},
+      mode:MODES[x.mode]?x.mode:"car"};
+  }).filter(function(x){return x.name;});
+  if(!steps.length){toast(D.aiErr,"err");return;}
+  var btn=$("#aiGo");btn.disabled=true;$("#aiProg").textContent=" "+D.aiGeo;
+  /* Vérification des lieux : recherche par nom de carte, dans le bon pays, au plus près de l'IA ou de l'étape précédente */
+  function km(a,b){return hav([a.lat,a.lon],[b.lat,b.lon]);}
+  function pick(list,st,near,hint){
+    /* Ordre de pertinence du moteur de recherche (qui tient déjà compte de la proximité),
+       bon pays seulement, vrais lieux avant les rues, rien d'aberrant (trop loin de l'étape voisine) */
+    var c=list.filter(function(it){return !st.country||it.cc===st.country;});
+    if(c.some(function(x){return !x.street;}))c=c.filter(function(x){return !x.street;});
+    var lim=st.mode==="flight"?3000:(st.mode==="ferry"||st.mode==="train")?600:300;
+    if(near)c=c.filter(function(x){return km(x,near)<=lim;});
+    return c[0]||null;
+  }
+
+  /* Rapide : les coordonnées données par l'IA sont gardées telles quelles.
+     Seuls les lieux sans coordonnées (ou aberrantes) sont cherchés, 4 à la fois. */
+  steps.forEach(function(st,k){
+    if(st.lat==null)return;
+    for(var j=k-1;j>=0;j--){if(steps[j].lat!=null){if(km(st,steps[j])>1500){st.lat=null;st.lon=null;}break;}}
+  });
+  var todo=steps.filter(function(st){return st.lat==null;}),done=0;
+  function locate(st){
+    var k=steps.indexOf(st),near=null;
+    for(var j=k-1;j>=0;j--){if(steps[j].lat!=null){near=steps[j];break;}}
+    if(!near)for(var j2=k+1;j2<steps.length;j2++){if(steps[j2].lat!=null){near=steps[j2];break;}}
+    var qs=[st.search,st.name].filter(function(v,i,a){return v&&a.indexOf(v)===i;});
+    function tryQ(i){
+      if(i>=qs.length)return Promise.resolve();
+      return geocode(qs[i],near).then(function(list){
+        if(!list.length)return new Promise(function(r){setTimeout(r,800);}).then(function(){return geocode(qs[i],near);});
+        return list;
+      }).then(function(list){var b=pick(list,st,near,null);if(b){st.lat=b.lat;st.lon=b.lon;}else return tryQ(i+1);});
+    }
+    return tryQ(0).then(function(){done++;$("#aiProg").textContent=" "+D.aiGeo+" "+done+"/"+todo.length;});
+  }
+  var queue=todo.slice();
+  function worker(){var st=queue.shift();return st?locate(st).then(worker):Promise.resolve();}
+  Promise.all([worker(),worker(),worker(),worker()]).then(function(){
+    steps.forEach(function(st){delete st.country;delete st.search;});
+    state={id:null,title:String(o.title||"").slice(0,90),wlang:null,steps:steps};legs={};
+    $("#mapTitle").value=state.title;$("#cgu").checked=false;$("#btnShowCode").classList.add("hidden");
+    renderSteps();updatePubBtn();saveDraft();
+    return refreshLegs().then(pushPreview);
+  }).then(function(){
+    btn.disabled=false;$("#aiProg").textContent="";$("#aiIn").value="";
+    var miss=steps.filter(function(x){return x.lat==null;}).length;
+    toast(D.aiOk.replace("{n}",steps.length)+(miss?" "+D.aiMiss.replace("{n}",miss):""),miss?"err":"ok");
+    $("#mapTitle").scrollIntoView({behavior:"smooth",block:"center"});
+  });
+});
+
+/* ---------- Code à copier (fenêtre après publication) ---------- */
+function openCode(){if(!state.id)return;buildCode();$("#btnShowCode").classList.remove("hidden");var dl=$("#dlgCode");if(!dl.open)dl.showModal();$("#code").scrollTop=0;}
+$("#codeClose").addEventListener("click",function(){$("#dlgCode").close();});
+$("#dlgCode").addEventListener("click",function(e){if(e.target===this)this.close();});
+$("#btnShowCode").addEventListener("click",openCode);
+var height=450;
+function buildCode(){
+  if(!state.id)return;
+  var wl=state.wlang||$("#wLang").value||LANG,W=CC_I18N[wl]||CC_I18N.en;
+  var src=SITE+"/creer-carte.html?id="+state.id+"&lang="+wl;
+  var title=(state.title||"OneRoadTrip").replace(/"/g,"&quot;");
+  var home=SITE+"/"+(wl==="en"?"":"index-"+wl+".html");
+  $("#code").value='<iframe src="'+src+'" width="100%" height="'+height+'" style="border:0;max-width:100%;border-radius:12px" loading="lazy" title="'+title+'" allowfullscreen></iframe>';
+  $("#openLink").href=src;
+}
+$("#sizes").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;height=+b.dataset.h;$$("#sizes button").forEach(function(x){x.classList.toggle("on",x===b);});buildCode();});
+$("#btnCopy").addEventListener("click",function(){
+  var ta=$("#code");ta.select();
+  (navigator.clipboard?navigator.clipboard.writeText(ta.value):Promise.reject()).catch(function(){document.execCommand("copy");}).then(function(){toast(d().copied,"ok");});
+});
+$("#wLang").addEventListener("change",function(){loadPreview();});
+
+/* ---------- Mes cartes ---------- */
+var mine=[];
+function loadMine(){
+  if(!fbUser||!_db){mine=[];renderMine();return;}
+  _db.collection(COL).where("owner","==",fbUser.uid).get().then(function(snap){
+    mine=[];snap.forEach(function(doc){var x=doc.data();x.id=doc.id;mine.push(x);});
+    mine.sort(function(a,b){return ((b.updatedAt&&b.updatedAt.seconds)||0)-((a.updatedAt&&a.updatedAt.seconds)||0);});
+    renderMine();
+  }).catch(function(e){console.warn(e);});
+}
+function renderMine(){
+  var blk=$("#mineBlock");if(!fbUser){blk.classList.add("hidden");return;}
+  blk.classList.remove("hidden");var D=d();
+  if(!mine.length){$("#mineList").innerHTML='<p style="margin:0;color:var(--faint)">'+esc(D.mineEmpty)+'</p>';return;}
+  $("#mineList").innerHTML=mine.map(function(m,k){
+    var dt=m.updatedAt&&m.updatedAt.toDate?m.updatedAt.toDate().toLocaleDateString(LANG):"";
+    var off=m.status!=="active"?" · ⛔":"";
+    return '<div class="mine-item"><div class="t"><b>'+esc(m.title||"—")+'</b><small>'+esc(dt)+" · "+(m.steps||0)+off+'</small></div>'+
+      '<button data-k="'+k+'" data-a="edit">'+esc(D.edit)+'</button><button data-k="'+k+'" data-a="del">'+esc(D.del)+'</button></div>';
+  }).join("");
+}
+$("#mineList").addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b)return;var m=mine[+b.dataset.k];if(!m)return;
+  if(b.dataset.a==="edit"){
+    var dt;try{dt=JSON.parse(m.data);}catch(err){return;}
+    state={id:m.id,title:dt.title||"",wlang:m.lang||LANG,steps:[]};legs={};
+    (dt.steps||[]).forEach(function(s,i){
+      var mode=i>0&&dt.legs[i-1]?dt.legs[i-1].mode:"car";
+      var st={name:s.name,lat:s.lat,lon:s.lon,text:s.text||"",photos:s.photos||[],hotel:s.hotel||{name:"",url:""},mode:mode};
+      if(i>0&&dt.legs[i-1]){var p=state.steps[i-1];legs[legKey(p,st,mode)]=dt.legs[i-1];}
+      state.steps.push(st);
+    });
+    if(!state.steps.length)state.steps.push(blankStep());
+    $("#mapTitle").value=state.title;$("#wLang").value=state.wlang;$("#cgu").checked=true;
+    renderSteps();updatePubBtn();saveDraft();buildCode();$("#btnShowCode").classList.remove("hidden");loadPreview();
+    window.scrollTo({top:$("#mapTitle").getBoundingClientRect().top+scrollY-80,behavior:"smooth"});
+  } else if(b.dataset.a==="del"){
+    if(!confirm(d().delConfirm))return;
+    _db.collection(COL).doc(m.id).delete().then(function(){
+      if(state.id===m.id){state.id=null;$("#btnShowCode").classList.add("hidden");updatePubBtn();saveDraft();}
+      toast(d().delDone,"ok");loadMine();
+    }).catch(function(err){toast(d().errPub+" "+(err&&err.code||""),"err");});
+  }
+});
+
+/* ---------- Démarrage ---------- */
+$("#uiLang").addEventListener("change",function(){setLang($("#uiLang").value);});
+$("#seePrev").addEventListener("click",function(){$("#previewCol").scrollIntoView({behavior:"smooth"});});
+loadDraft();
+$("#mapTitle").value=state.title||"";
+$("#wLang").value=state.wlang||LANG;
+if(state.id){$("#cgu").checked=true;}
+setLang(LANG);
+if(state.id){buildCode();$("#btnShowCode").classList.remove("hidden");}
+(window.__ort_ready||Promise.resolve()).then(function(){initFirebase();});
+refreshLegs().then(pushPreview);
+})();
+}
+
+/* ================= CARTE AFFICHÉE SUR LE BLOG ================= */
+function runWidget(){
+
+(function(){
+var PROJECT="oneroadtrip-prod";
+var LANGS=["fr","en","es","it","pt","de","nl"];
+var T={
+  fr:{more:"Cliquez sur le point pour tout voir",moreT:"Touchez le point pour tout voir",step:"Étape",from:"depuis l'étape {n}",pw:"Propulsé par",list:"Étapes",close:"Fermer",prev:"‹ Précédente",next:"Suivante ›",hotel:"Où dormir",gone:"Cette carte n'est plus disponible.",loading:"Chargement de la carte…",tap:"Touchez la carte pour la déplacer",wheel:"Cliquez sur la carte pour zoomer avec la molette",err:"Carte introuvable.",steps:"étapes"},
+  en:{more:"Click the pin to see everything",moreT:"Tap the pin to see everything",step:"Stop",from:"from stop {n}",pw:"Powered by",list:"Stops",close:"Close",prev:"‹ Previous",next:"Next ›",hotel:"Where to stay",gone:"This map is no longer available.",loading:"Loading map…",tap:"Tap the map to move it",wheel:"Click the map to zoom with the scroll wheel",err:"Map not found.",steps:"stops"},
+  es:{more:"Haz clic en el punto para verlo todo",moreT:"Toca el punto para verlo todo",step:"Etapa",from:"desde la etapa {n}",pw:"Con la tecnología de",list:"Etapas",close:"Cerrar",prev:"‹ Anterior",next:"Siguiente ›",hotel:"Dónde dormir",gone:"Este mapa ya no está disponible.",loading:"Cargando el mapa…",tap:"Toca el mapa para moverlo",wheel:"Haz clic en el mapa para hacer zoom con la rueda",err:"Mapa no encontrado.",steps:"etapas"},
+  it:{more:"Clicca sul punto per vedere tutto",moreT:"Tocca il punto per vedere tutto",step:"Tappa",from:"dalla tappa {n}",pw:"Realizzato con",list:"Tappe",close:"Chiudi",prev:"‹ Precedente",next:"Successiva ›",hotel:"Dove dormire",gone:"Questa mappa non è più disponibile.",loading:"Caricamento della mappa…",tap:"Tocca la mappa per spostarla",wheel:"Clicca sulla mappa per zoomare con la rotellina",err:"Mappa non trovata.",steps:"tappe"},
+  pt:{more:"Clique no ponto para ver tudo",moreT:"Toque no ponto para ver tudo",step:"Etapa",from:"desde a etapa {n}",pw:"Criado com",list:"Etapas",close:"Fechar",prev:"‹ Anterior",next:"Seguinte ›",hotel:"Onde dormir",gone:"Este mapa já não está disponível.",loading:"Carregando o mapa…",tap:"Toque no mapa para o mover",wheel:"Clique no mapa para fazer zoom com a roda",err:"Mapa não encontrado.",steps:"etapas"},
+  de:{more:"Klicke auf den Punkt, um alles zu sehen",moreT:"Tippe auf den Punkt, um alles zu sehen",step:"Etappe",from:"ab Etappe {n}",pw:"Bereitgestellt von",list:"Etappen",close:"Schließen",prev:"‹ Zurück",next:"Weiter ›",hotel:"Übernachten",gone:"Diese Karte ist nicht mehr verfügbar.",loading:"Karte wird geladen…",tap:"Tippe auf die Karte, um sie zu bewegen",wheel:"Klicke auf die Karte, um mit dem Mausrad zu zoomen",err:"Karte nicht gefunden.",steps:"Etappen"},
+  nl:{more:"Klik op de punt om alles te zien",moreT:"Tik op de punt om alles te zien",step:"Etappe",from:"vanaf etappe {n}",pw:"Mogelijk gemaakt door",list:"Etappes",close:"Sluiten",prev:"‹ Vorige",next:"Volgende ›",hotel:"Overnachten",gone:"Deze kaart is niet meer beschikbaar.",loading:"Kaart laden…",tap:"Tik op de kaart om te verschuiven",wheel:"Klik op de kaart om met het scrollwiel te zoomen",err:"Kaart niet gevonden.",steps:"etappes"}
+};
+var Q=new URLSearchParams(location.search);
+var ID=(Q.get("id")||"").replace(/[^A-Za-z0-9_-]/g,"").slice(0,60);
+var LANG=(Q.get("lang")||"fr").toLowerCase().slice(0,2); if(LANGS.indexOf(LANG)<0) LANG="en";
+var PREVIEW=Q.get("preview")==="1";
+var D=T[LANG];
+document.documentElement.lang=LANG;
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function fixImg(u){
+  /* Les blogs mettent souvent une mini-image floue en attendant le chargement : on demande la vraie photo */
+  u=String(u||"");
+  var w=u.match(/^(https:\/\/static\.wixstatic\.com\/media\/[^\/]+)\/v1\/[^\/]+\/[^\/]+\/([^\/?#]+)/);
+  if(w)return w[1]+"/v1/fit/w_1000,h_1000,al_c,q_85/"+w[2];
+  var wp=u.match(/^(.*)-(\d{2,4})x(\d{2,4})(\.(?:jpe?g|png|webp))(\?.*)?$/i);
+  if(wp&&+wp[2]<400&&+wp[3]<400)return wp[1]+wp[4];
+  return u;
+}
+function safeUrl(u){u=String(u||"").trim();return /^https?:\/\//i.test(u)?fixImg(u):"";}
+function fmtMin(m){m=Math.round(m||0);if(!m)return "";if(m<60)return m+" min";var h=Math.floor(m/60),r=m%60;return h+" h"+(r?" "+(r<10?"0":"")+r:"");}
+function fmtKm(k){return k==null?"":(k<10?Math.round(k*10)/10:Math.round(k))+" km";}
+
+/* Mention fixe, un seul lien, texte = nom du site */
+$("pw").textContent=D.pw;
+var homeUrl="https://www.oneroadtrip.com/"+(LANG==="en"?"":"index-"+LANG+".html");
+$("pwLink").href=homeUrl+"?utm_source=carte-blog&utm_medium=widget"+(ID?"&utm_campaign="+ID:"");
+$("msg").textContent=D.loading;
+$("btnList").textContent="☰ "+D.list;
+
+/* ---------- Suivi : affichages par blog et clics sur la mention ---------- */
+function blogHost(){try{var r=document.referrer||"";if(!r)return "(inconnu)";var h=new URL(r).hostname.replace(/^www\./,"");return h.slice(0,80)||"(inconnu)";}catch(e){return "(inconnu)";}}
+function track(kind){
+  if(PREVIEW||!ID)return;
+  var H=location.hostname||"";if(location.protocol==="file:"||H==="localhost"||/^127\./.test(H)||/^192\.168\./.test(H))return;
+  try{
+    var body={fields:{tpl:{integerValue:0},itin:{stringValue:ID},cc:{stringValue:"__CARTE__"},lang:{stringValue:LANG},
+      device:{stringValue:(window.innerWidth<=900||/Mobi|Android|iPhone/i.test(navigator.userAgent))?"mobile":"desktop"},
+      campaign:{stringValue:"carte-blog"},referrer:{stringValue:blogHost()},visitor:{stringValue:"(widget)"},
+      durationMs:{integerValue:0},scrollPct:{integerValue:0},page:{stringValue:kind},ts:{timestampValue:new Date().toISOString()}}};
+    var url="https://firestore.googleapis.com/v1/projects/"+PROJECT+"/databases/(default)/documents/template_events";
+    var blob=new Blob([JSON.stringify(body)],{type:"application/json"});
+    if(navigator.sendBeacon) navigator.sendBeacon(url,blob); else fetch(url,{method:"POST",body:JSON.stringify(body),keepalive:true});
+  }catch(e){}
+}
+$("pwLink").addEventListener("click",function(){track("carte-widget-clic");});
+
+/* ---------- Trace : decodage polyline (precision 5) ---------- */
+function decode(str){
+  var pts=[],i=0,lat=0,lng=0;
+  while(i<str.length){
+    var b,s=0,r=0;do{b=str.charCodeAt(i++)-63;r|=(b&31)<<s;s+=5;}while(b>=32);lat+=(r&1)?~(r>>1):(r>>1);
+    s=0;r=0;do{b=str.charCodeAt(i++)-63;r|=(b&31)<<s;s+=5;}while(b>=32);lng+=(r&1)?~(r>>1):(r>>1);
+    pts.push([lat/1e5,lng/1e5]);
+  }
+  return pts;
+}
+
+/* ---------- Carte ---------- */
+var map=null,markers=[],data=null,cur=-1,routeLayer=null,baseDone=false;
+var touch=window.matchMedia&&window.matchMedia("(pointer:coarse)").matches;
+function hint(t){var h=$("hint");h.textContent=t;h.classList.add("show");clearTimeout(hint._t);hint._t=setTimeout(function(){h.classList.remove("show");},1600);}
+function initMap(){
+  if(map)return;
+  map=L.map("map",{zoomControl:false,attributionControl:true,scrollWheelZoom:false,dragging:!touch,tap:false,worldCopyJump:true});
+  map.attributionControl.setPrefix(false);
+  L.control.zoom({position:"topright"}).addTo(map);
+  map.setView([46,2],4);
+  /* Sur téléphone : on ne bloque pas le défilement de l'article. Un premier toucher active le déplacement. */
+  if(touch){
+    map.on("click",function(){if(!map.dragging.enabled()){map.dragging.enable();}});
+    $("map").addEventListener("touchstart",function(e){if(!map.dragging.enabled()&&e.touches.length===1)hint(D.tap);},{passive:true});
+  } else {
+    map.on("click",function(){map.scrollWheelZoom.enable();});
+    map.on("mouseout",function(){map.scrollWheelZoom.disable();});
+    $("map").addEventListener("wheel",function(){if(!map.scrollWheelZoom.enabled())hint(D.wheel);},{passive:true});
+  }
+  addBase();
+}
+function loadJs(src){return new Promise(function(ok,ko){var s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=ko;document.head.appendChild(s);});}
+function osmBase(){
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(map);
+}
+function addBase(){
+  /* Même fond que les pages d'itinéraires : OpenFreeMap (gratuit, sans limite). Secours : OpenStreetMap. */
+  var css=document.createElement("link");css.rel="stylesheet";css.href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css";document.head.appendChild(css);
+  loadJs("https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js")
+  .then(function(){return loadJs("https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js");})
+  .then(function(){
+    try{
+      var g=L.maplibreGL({style:"https://tiles.openfreemap.org/styles/liberty",attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OSM</a> &copy; OpenFreeMap'});
+      g.addTo(map);baseDone=true;
+    }catch(e){osmBase();}
+  },function(){osmBase();});
+}
+function pinIcon(n,on){return L.divIcon({className:"",html:'<div class="pin'+(on?" on":"")+'">'+n+'</div>',iconSize:[28,28],iconAnchor:[14,14]});}
+function render(d){
+  data=d;initMap();
+  markers.forEach(function(m){map.removeLayer(m);});markers=[];
+  if(routeLayer){map.removeLayer(routeLayer);routeLayer=null;}
+  closeCard();
+  var steps=(d.steps||[]).filter(function(s){return isFinite(s.lat)&&isFinite(s.lon);});
+  d.steps=steps;
+  $("msg").style.display=steps.length?"none":"flex";
+  if(!steps.length){$("msg").textContent="";return;}
+  /* Bandeau titre */
+  var km=0;(d.legs||[]).forEach(function(l){if(l&&l.km)km+=l.km;});
+  $("chip").style.display=d.title?"block":"none";
+  $("chipT").textContent=d.title||"";
+  $("chipS").textContent=steps.length+" "+D.steps+(km?" · "+fmtKm(km):"");
+  $("btnList").style.display=steps.length>1?"block":"none";
+  /* Trace */
+  routeLayer=L.layerGroup().addTo(map);
+  for(var i=0;i<steps.length-1;i++){
+    var l=(d.legs||[])[i]||{},a=steps[i],b=steps[i+1];
+    var pts=l.g?decode(l.g):[[a.lat,a.lon],[b.lat,b.lon]];
+    var road=l.mode==="car"||l.mode==="walk";
+    L.polyline(pts,{color:l.mode==="walk"?"#2e7d32":"#113f7a",weight:4,opacity:.85,dashArray:(road&&l.g)?null:"8 8"}).addTo(routeLayer);
+  }
+  /* Etapes */
+  var bounds=[];
+  steps.forEach(function(s,i){
+    var m=L.marker([s.lat,s.lon],{icon:pinIcon(i+1,false),riseOnHover:true}).addTo(map);
+    var th=(s.photos||[]).map(safeUrl).filter(Boolean).slice(0,3).map(function(u){return '<img src="'+esc(u)+'" alt="" loading="lazy">';}).join("");
+    var ex=s.text?String(s.text).replace(/\s+/g," ").slice(0,110)+(s.text.length>110?"…":""):"";
+    var hn=(s.hotel&&safeUrl(s.hotel.url))?(s.hotel.name||D.hotel):"";
+    m.bindTooltip('<b>'+(i+1)+'. '+esc(s.name)+'</b>'+(th?'<div class="th">'+th+'</div>':"")+
+      (ex?'<div class="tx">'+esc(ex)+'</div>':"")+(hn?'<div class="ho">🏨 '+esc(hn)+'</div>':"")+
+      ((ex||hn||th)?'<div class="mo">'+esc(touch?D.moreT:D.more)+'</div>':""),{className:"tip",direction:"top",offset:[0,-14],opacity:1});
+    m.on("click",function(){openCard(i);});
+    markers.push(m);bounds.push([s.lat,s.lon]);
+  });
+  if(bounds.length===1) map.setView(bounds[0],11); else map.fitBounds(bounds,{padding:[40,40]});
+  /* Liste */
+  var lh="";steps.forEach(function(s,i){lh+='<button data-i="'+i+'"><span class="pin">'+(i+1)+'</span><span>'+esc(s.name)+'</span></button>';});
+  $("list").innerHTML=lh;
+}
+function openCard(i){
+  var s=data.steps[i];if(!s)return;
+  if(cur>=0&&markers[cur])markers[cur].setIcon(pinIcon(cur+1,false));
+  cur=i;markers[i].setIcon(pinIcon(i+1,true));
+  var l=i>0?(data.legs||[])[i-1]:null,leg="";
+  if(l&&(l.km||l.min)){var p=[fmtKm(l.km),fmtMin(l.min)].filter(Boolean).join(" · ");leg='<p class="leg">↳ '+esc(p)+" "+esc(D.from.replace("{n}",i))+'</p>';}
+  var ph=(s.photos||[]).map(safeUrl).filter(Boolean).map(function(u){return '<img src="'+esc(u)+'" alt="" loading="lazy" data-big="'+esc(u)+'">';}).join("");
+  var h=s.hotel||{},hu=safeUrl(h.url),hotel="";
+  var hp=safeUrl(h.photo);
+  if(hu){hotel='<a class="hotel" href="'+esc(hu)+'" target="_blank" rel="sponsored nofollow noopener">'+(hp?'<img src="'+esc(hp)+'" alt="" loading="lazy">':"🏨 ")+'<span>'+esc(h.name||D.hotel)+'<small>'+esc(D.hotel)+'</small></span></a>';}
+  $("card").innerHTML='<div class="card-h"><div class="pin">'+(i+1)+'</div><h3>'+esc(s.name)+'</h3><button class="x" data-close aria-label="'+esc(D.close)+'">✕</button></div>'+
+    '<div class="card-b">'+leg+(s.text?'<div class="txt">'+esc(s.text)+'</div>':"")+(ph?'<div class="ph">'+ph+'</div>':"")+hotel+'</div>'+
+    (data.steps.length>1?'<div class="card-f"><button data-prev '+(i===0?"disabled":"")+'>'+esc(D.prev)+'</button><button data-next '+(i===data.steps.length-1?"disabled":"")+'>'+esc(D.next)+'</button></div>':"");
+  $("card").classList.add("open");$("list").classList.remove("open");
+  map.panTo([s.lat,s.lon],{animate:true});
+}
+function closeCard(){$("card").classList.remove("open");if(cur>=0&&markers[cur])markers[cur].setIcon(pinIcon(cur+1,false));cur=-1;}
+$("card").addEventListener("click",function(e){
+  var t=e.target;
+  if(t.closest("[data-close]"))closeCard();
+  else if(t.closest("[data-prev]"))openCard(cur-1);
+  else if(t.closest("[data-next]"))openCard(cur+1);
+  else if(t.dataset&&t.dataset.big){$("lbImg").src=t.dataset.big;$("lb").classList.add("open");}
+});
+$("btnList").addEventListener("click",function(){$("list").classList.toggle("open");});
+$("list").addEventListener("click",function(e){var b=e.target.closest("button");if(b)openCard(+b.dataset.i);});
+$("lb").addEventListener("click",function(e){if(e.target.id!=="lbImg")$("lb").classList.remove("open");});
+["mousedown","touchstart","wheel","dblclick"].forEach(function(ev){
+  ["card","list","chip","btnList"].forEach(function(id){$(id).addEventListener(ev,function(e){e.stopPropagation();},{passive:true});});
+});
+
+function fail(t){$("msg").textContent=t;$("msg").style.display="flex";}
+
+/* ---------- Aperçu en direct depuis la page de création ---------- */
+if(PREVIEW){
+  window.addEventListener("message",function(e){
+    if(e.origin!==location.origin)return;
+    var m=e.data;if(m&&m.type==="ort-carte-preview"&&m.data){try{render(JSON.parse(JSON.stringify(m.data)));}catch(err){}}
+  });
+  try{parent.postMessage({type:"ort-carte-ready"},location.origin);}catch(e){}
+  initMap();$("msg").textContent="";
+  return;
+}
+
+/* ---------- Lecture publique de la carte ---------- */
+if(!ID){fail(D.err);return;}
+fetch("https://firestore.googleapis.com/v1/projects/"+PROJECT+"/databases/(default)/documents/cartes/"+encodeURIComponent(ID))
+.then(function(r){
+  if(r.status===403)throw "gone";
+  if(!r.ok)throw "err";
+  return r.json();
+}).then(function(doc){
+  var f=doc.fields||{};
+  var st=f.status&&f.status.stringValue;
+  if(st!=="active")throw "gone";
+  var d=JSON.parse(f.data.stringValue);
+  render(d);
+  track("carte-widget");
+}).catch(function(e){fail(e==="gone"?D.gone:D.err);});
+})();
+}
+
+/* ================= CONDITIONS D'UTILISATION ================= */
+function runCond(){
+
+var C={
+fr:{t:"Conditions d'utilisation des cartes intégrées",gen:"Conditions générales d'utilisation du site",upd:"Dernière mise à jour : décembre 2026",a:[
+["1. Objet","OneRoadTrip propose gratuitement un service qui permet de créer une carte de voyage (étapes, textes, photos, liens) et de l'afficher sur un site tiers, par exemple un blog, à l'aide d'un code d'intégration. Les présentes conditions complètent les {gen}. En cas de contradiction, les présentes conditions s'appliquent aux cartes intégrées."],
+["2. Compte","La création et la publication d'une carte nécessitent un compte OneRoadTrip. L'utilisateur est responsable de l'exactitude de son adresse email, qui sert aux échanges relatifs à ses cartes, notamment aux préavis prévus à l'article 7."],
+["3. Contenus de l'utilisateur","L'utilisateur est seul responsable des textes, photos et liens qu'il ajoute. Il garantit disposer des droits nécessaires sur les photos et contenus publiés. Il accorde à OneRoadTrip, à titre gratuit et non exclusif, le droit d'héberger et d'afficher ces contenus dans la carte, pendant toute la durée de sa publication. OneRoadTrip s'engage à ne pas utiliser la carte ni ses contenus pour son propre usage, notamment sur son site, dans ses itinéraires ou sa communication, sauf accord exprès de l'utilisateur."],
+["4. Mention « Propulsé par OneRoadTrip.com »","Chaque carte affiche la mention « Propulsé par OneRoadTrip.com » avec un lien vers le site. Cette mention fait partie de la carte. Elle ne doit être ni masquée, ni modifiée, ni supprimée. Le cadre de la carte ne doit pas être réduit ou recouvert de manière à la cacher."],
+["5. Liens d'affiliation","L'utilisateur peut ajouter ses propres liens d'affiliation, notamment vers des hôtels. Les commissions éventuelles lui reviennent. Il lui appartient de respecter les règles des programmes d'affiliation concernés et d'informer ses lecteurs conformément à la loi applicable."],
+["6. Durée","OneRoadTrip s'engage à maintenir l'affichage de chaque carte publiée pendant une durée minimale de douze (12) mois à compter de sa première publication. À l'issue de cette période, l'affichage est reconduit automatiquement par périodes successives de douze (12) mois."],
+["7. Retrait par OneRoadTrip","Hors cas d'abus prévus à l'article 8, OneRoadTrip peut mettre fin à l'affichage d'une carte, notamment en cas de changement de sa politique, moyennant un préavis d'un (1) mois adressé par email à l'utilisateur. Ce retrait ne peut pas prendre effet avant la fin de la période minimale de douze (12) mois prévue à l'article 6."],
+["8. Retrait immédiat en cas d'abus","OneRoadTrip peut retirer une carte immédiatement et sans préavis en cas d'abus, notamment : contenu illicite, haineux, violent, trompeur ou contraire aux bonnes mœurs ; atteinte aux droits d'un tiers, dont la contrefaçon de photos ; liens malveillants, frauduleux ou de spam ; masquage ou modification de la mention prévue à l'article 4 ; intégration sur un site au contenu illicite ; usage contraire à la loi ou aux présentes conditions."],
+["9. Suppression par l'utilisateur","L'utilisateur peut modifier ou supprimer sa carte à tout moment depuis la page de création. Une carte supprimée n'apparaît plus sur les sites où elle était intégrée."],
+["10. Statistiques et données","La carte ne dépose aucun cookie. Pour mesurer l'usage du service, OneRoadTrip enregistre de façon anonyme le nom du site sur lequel la carte est affichée, le nombre d'affichages et le nombre de clics sur la mention. Les données personnelles liées au compte sont traitées conformément aux {gen}."],
+["11. Gratuité et responsabilité","Le service est gratuit et fourni en l'état. Les distances et durées affichées sont indicatives. Les limitations de responsabilité, la force majeure et le droit applicable sont ceux prévus par les {gen}."]
+]},
+en:{t:"Terms of use for embedded maps",gen:"general terms of use of the site",upd:"Last updated: December 2026",a:[
+["1. Purpose","OneRoadTrip offers a free service to create a travel map (stops, text, photos, links) and display it on a third-party website, such as a blog, using an embed code. These terms supplement the {gen}. In case of conflict, these terms apply to embedded maps."],
+["2. Account","Creating and publishing a map requires a OneRoadTrip account. The user is responsible for keeping their email address accurate, as it is used for communications about their maps, including the notices provided for in article 7."],
+["3. User content","The user is solely responsible for the text, photos and links they add. They warrant that they hold the necessary rights to the photos and content published. They grant OneRoadTrip, free of charge and on a non-exclusive basis, the right to host and display this content in the map for as long as it is published. OneRoadTrip undertakes not to use the map or its content for its own purposes, in particular on its website, in its itineraries or in its communications, without the user's express consent."],
+["4. “Powered by OneRoadTrip.com” notice","Each map displays the notice “Powered by OneRoadTrip.com” with a link to the site. This notice is part of the map. It must not be hidden, altered or removed. The map frame must not be cropped or covered in a way that hides it."],
+["5. Affiliate links","The user may add their own affiliate links, in particular to hotels. Any commissions belong to them. They are responsible for complying with the rules of the affiliate programmes concerned and for informing their readers as required by applicable law."],
+["6. Term","OneRoadTrip undertakes to keep each published map displayed for a minimum period of twelve (12) months from its first publication. At the end of this period, display is automatically renewed for successive twelve (12) month periods."],
+["7. Removal by OneRoadTrip","Except in cases of abuse under article 8, OneRoadTrip may stop displaying a map, in particular following a change in its policy, by giving the user one (1) month's notice by email. Such removal cannot take effect before the end of the minimum twelve (12) month period set out in article 6."],
+["8. Immediate removal in case of abuse","OneRoadTrip may remove a map immediately and without notice in case of abuse, including: unlawful, hateful, violent, misleading or offensive content; infringement of third-party rights, including photo copyright; malicious, fraudulent or spam links; hiding or altering the notice under article 4; embedding on a website with unlawful content; any use contrary to the law or to these terms."],
+["9. Deletion by the user","The user may edit or delete their map at any time from the creation page. A deleted map no longer appears on the websites where it was embedded."],
+["10. Statistics and data","The map sets no cookies. To measure use of the service, OneRoadTrip anonymously records the name of the website where the map is displayed, the number of views and the number of clicks on the notice. Personal data linked to the account is processed in accordance with the {gen}."],
+["11. Free service and liability","The service is free and provided as is. Distances and travel times shown are indicative. Limitations of liability, force majeure and governing law are those set out in the {gen}."]
+]},
+es:{t:"Condiciones de uso de los mapas integrados",gen:"condiciones generales de uso del sitio",upd:"Última actualización: diciembre de 2026",a:[
+["1. Objeto","OneRoadTrip ofrece gratuitamente un servicio para crear un mapa de viaje (etapas, textos, fotos, enlaces) y mostrarlo en un sitio de terceros, por ejemplo un blog, mediante un código de integración. Estas condiciones completan las {gen}. En caso de contradicción, estas condiciones se aplican a los mapas integrados."],
+["2. Cuenta","Crear y publicar un mapa requiere una cuenta de OneRoadTrip. El usuario es responsable de la exactitud de su dirección de email, que se utiliza para las comunicaciones relativas a sus mapas, en particular los preavisos previstos en el artículo 7."],
+["3. Contenidos del usuario","El usuario es el único responsable de los textos, fotos y enlaces que añade. Garantiza que dispone de los derechos necesarios sobre las fotos y los contenidos publicados. Concede a OneRoadTrip, de forma gratuita y no exclusiva, el derecho a alojar y mostrar esos contenidos en el mapa durante todo el tiempo que esté publicado. OneRoadTrip se compromete a no utilizar el mapa ni sus contenidos para su propio uso, en particular en su sitio, en sus itinerarios o en su comunicación, salvo acuerdo expreso del usuario."],
+["4. Mención «Con la tecnología de OneRoadTrip.com»","Cada mapa muestra la mención «Con la tecnología de OneRoadTrip.com» con un enlace al sitio. Esta mención forma parte del mapa. No debe ocultarse, modificarse ni suprimirse. El marco del mapa no debe recortarse ni cubrirse de forma que la oculte."],
+["5. Enlaces de afiliación","El usuario puede añadir sus propios enlaces de afiliación, en particular a hoteles. Las posibles comisiones le corresponden. Le corresponde respetar las normas de los programas de afiliación correspondientes e informar a sus lectores conforme a la ley aplicable."],
+["6. Duración","OneRoadTrip se compromete a mantener la visualización de cada mapa publicado durante un período mínimo de doce (12) meses a partir de su primera publicación. Al término de este período, la visualización se prorroga automáticamente por períodos sucesivos de doce (12) meses."],
+["7. Retirada por parte de OneRoadTrip","Salvo en los casos de abuso previstos en el artículo 8, OneRoadTrip puede poner fin a la visualización de un mapa, en particular por un cambio de su política, con un preaviso de un (1) mes enviado por email al usuario. Esta retirada no puede surtir efecto antes del final del período mínimo de doce (12) meses previsto en el artículo 6."],
+["8. Retirada inmediata en caso de abuso","OneRoadTrip puede retirar un mapa de inmediato y sin preaviso en caso de abuso, en particular: contenido ilícito, de odio, violento, engañoso u ofensivo; vulneración de derechos de terceros, incluida la propiedad de fotos; enlaces maliciosos, fraudulentos o de spam; ocultación o modificación de la mención del artículo 4; integración en un sitio con contenido ilícito; cualquier uso contrario a la ley o a estas condiciones."],
+["9. Eliminación por el usuario","El usuario puede modificar o eliminar su mapa en cualquier momento desde la página de creación. Un mapa eliminado deja de aparecer en los sitios donde estaba integrado."],
+["10. Estadísticas y datos","El mapa no instala ninguna cookie. Para medir el uso del servicio, OneRoadTrip registra de forma anónima el nombre del sitio donde se muestra el mapa, el número de visualizaciones y el número de clics en la mención. Los datos personales vinculados a la cuenta se tratan conforme a las {gen}."],
+["11. Gratuidad y responsabilidad","El servicio es gratuito y se ofrece tal cual. Las distancias y duraciones mostradas son orientativas. Las limitaciones de responsabilidad, la fuerza mayor y la ley aplicable son las previstas en las {gen}."]
+]},
+it:{t:"Condizioni d'uso delle mappe incorporate",gen:"condizioni generali d'uso del sito",upd:"Ultimo aggiornamento: dicembre 2026",a:[
+["1. Oggetto","OneRoadTrip offre gratuitamente un servizio che permette di creare una mappa di viaggio (tappe, testi, foto, link) e di mostrarla su un sito terzo, ad esempio un blog, tramite un codice di incorporamento. Le presenti condizioni integrano le {gen}. In caso di contrasto, le presenti condizioni si applicano alle mappe incorporate."],
+["2. Account","La creazione e la pubblicazione di una mappa richiedono un account OneRoadTrip. L'utente è responsabile dell'esattezza del proprio indirizzo email, utilizzato per le comunicazioni relative alle sue mappe, in particolare per i preavvisi previsti all'articolo 7."],
+["3. Contenuti dell'utente","L'utente è l'unico responsabile dei testi, delle foto e dei link che aggiunge. Garantisce di disporre dei diritti necessari sulle foto e sui contenuti pubblicati. Concede a OneRoadTrip, a titolo gratuito e non esclusivo, il diritto di ospitare e mostrare tali contenuti nella mappa per tutta la durata della sua pubblicazione. OneRoadTrip si impegna a non utilizzare la mappa né i suoi contenuti per uso proprio, in particolare sul proprio sito, nei propri itinerari o nella propria comunicazione, salvo accordo espresso dell'utente."],
+["4. Dicitura «Realizzato con OneRoadTrip.com»","Ogni mappa mostra la dicitura «Realizzato con OneRoadTrip.com» con un link al sito. Questa dicitura fa parte della mappa. Non deve essere nascosta, modificata o rimossa. La cornice della mappa non deve essere ridotta o coperta in modo da nasconderla."],
+["5. Link di affiliazione","L'utente può aggiungere i propri link di affiliazione, in particolare verso hotel. Le eventuali commissioni spettano a lui. Spetta a lui rispettare le regole dei programmi di affiliazione interessati e informare i propri lettori secondo la legge applicabile."],
+["6. Durata","OneRoadTrip si impegna a mantenere la visualizzazione di ogni mappa pubblicata per un periodo minimo di dodici (12) mesi dalla prima pubblicazione. Al termine di tale periodo, la visualizzazione è rinnovata automaticamente per periodi successivi di dodici (12) mesi."],
+["7. Rimozione da parte di OneRoadTrip","Salvo i casi di abuso previsti all'articolo 8, OneRoadTrip può interrompere la visualizzazione di una mappa, in particolare in seguito a un cambiamento della propria politica, con un preavviso di un (1) mese inviato via email all'utente. Tale rimozione non può avere effetto prima della fine del periodo minimo di dodici (12) mesi previsto all'articolo 6."],
+["8. Rimozione immediata in caso di abuso","OneRoadTrip può rimuovere una mappa immediatamente e senza preavviso in caso di abuso, in particolare: contenuti illeciti, d'odio, violenti, ingannevoli o offensivi; violazione dei diritti di terzi, compresi i diritti sulle foto; link dannosi, fraudolenti o di spam; occultamento o modifica della dicitura dell'articolo 4; incorporamento in un sito con contenuti illeciti; qualsiasi uso contrario alla legge o alle presenti condizioni."],
+["9. Eliminazione da parte dell'utente","L'utente può modificare o eliminare la propria mappa in qualsiasi momento dalla pagina di creazione. Una mappa eliminata non compare più sui siti in cui era incorporata."],
+["10. Statistiche e dati","La mappa non installa alcun cookie. Per misurare l'uso del servizio, OneRoadTrip registra in forma anonima il nome del sito su cui la mappa è mostrata, il numero di visualizzazioni e il numero di clic sulla dicitura. I dati personali legati all'account sono trattati secondo le {gen}."],
+["11. Gratuità e responsabilità","Il servizio è gratuito e fornito così com'è. Le distanze e i tempi indicati sono indicativi. Le limitazioni di responsabilità, la forza maggiore e la legge applicabile sono quelle previste dalle {gen}."]
+]},
+pt:{t:"Condições de utilização dos mapas integrados",gen:"condições gerais de utilização do site",upd:"Última atualização: dezembro de 2026",a:[
+["1. Objeto","A OneRoadTrip oferece gratuitamente um serviço que permite criar um mapa de viagem (etapas, textos, fotos, links) e apresentá-lo num site de terceiros, por exemplo um blog, através de um código de integração. As presentes condições completam as {gen}. Em caso de contradição, as presentes condições aplicam-se aos mapas integrados."],
+["2. Conta","A criação e a publicação de um mapa exigem uma conta OneRoadTrip. O utilizador é responsável pela exatidão do seu endereço de email, que é utilizado nas comunicações relativas aos seus mapas, nomeadamente nos pré-avisos previstos no artigo 7."],
+["3. Conteúdos do utilizador","O utilizador é o único responsável pelos textos, fotos e links que adiciona. Garante que dispõe dos direitos necessários sobre as fotos e os conteúdos publicados. Concede à OneRoadTrip, a título gratuito e não exclusivo, o direito de alojar e apresentar esses conteúdos no mapa durante todo o período da sua publicação. A OneRoadTrip compromete-se a não utilizar o mapa nem os seus conteúdos para uso próprio, nomeadamente no seu site, nos seus itinerários ou na sua comunicação, salvo acordo expresso do utilizador."],
+["4. Menção «Criado com OneRoadTrip.com»","Cada mapa apresenta a menção «Criado com OneRoadTrip.com» com um link para o site. Esta menção faz parte do mapa. Não deve ser ocultada, modificada ou suprimida. A moldura do mapa não deve ser reduzida ou coberta de forma a ocultá-la."],
+["5. Links de afiliação","O utilizador pode adicionar os seus próprios links de afiliação, nomeadamente para hotéis. As eventuais comissões pertencem-lhe. Cabe-lhe respeitar as regras dos programas de afiliação em causa e informar os seus leitores nos termos da lei aplicável."],
+["6. Duração","A OneRoadTrip compromete-se a manter a apresentação de cada mapa publicado durante um período mínimo de doze (12) meses a contar da sua primeira publicação. No final desse período, a apresentação é renovada automaticamente por períodos sucessivos de doze (12) meses."],
+["7. Retirada pela OneRoadTrip","Fora dos casos de abuso previstos no artigo 8, a OneRoadTrip pode pôr fim à apresentação de um mapa, nomeadamente em caso de alteração da sua política, mediante um pré-aviso de um (1) mês enviado por email ao utilizador. Esta retirada não pode produzir efeitos antes do fim do período mínimo de doze (12) meses previsto no artigo 6."],
+["8. Retirada imediata em caso de abuso","A OneRoadTrip pode retirar um mapa de imediato e sem pré-aviso em caso de abuso, nomeadamente: conteúdo ilícito, de ódio, violento, enganador ou ofensivo; violação de direitos de terceiros, incluindo direitos sobre fotos; links maliciosos, fraudulentos ou de spam; ocultação ou modificação da menção do artigo 4; integração num site com conteúdo ilícito; qualquer utilização contrária à lei ou às presentes condições."],
+["9. Eliminação pelo utilizador","O utilizador pode modificar ou eliminar o seu mapa a qualquer momento a partir da página de criação. Um mapa eliminado deixa de aparecer nos sites onde estava integrado."],
+["10. Estatísticas e dados","O mapa não instala nenhum cookie. Para medir a utilização do serviço, a OneRoadTrip regista de forma anónima o nome do site onde o mapa é apresentado, o número de visualizações e o número de cliques na menção. Os dados pessoais ligados à conta são tratados nos termos das {gen}."],
+["11. Gratuitidade e responsabilidade","O serviço é gratuito e fornecido tal como está. As distâncias e durações apresentadas são indicativas. As limitações de responsabilidade, a força maior e a lei aplicável são as previstas nas {gen}."]
+]},
+de:{t:"Nutzungsbedingungen für eingebundene Karten",gen:"Allgemeinen Nutzungsbedingungen der Website",upd:"Letzte Aktualisierung: Dezember 2026",a:[
+["1. Gegenstand","OneRoadTrip bietet kostenlos einen Dienst an, mit dem eine Reisekarte (Etappen, Texte, Fotos, Links) erstellt und mithilfe eines Einbettungscodes auf einer fremden Website, zum Beispiel einem Blog, angezeigt werden kann. Diese Bedingungen ergänzen die {gen}. Bei Widersprüchen gelten für eingebundene Karten diese Bedingungen."],
+["2. Konto","Für das Erstellen und Veröffentlichen einer Karte ist ein OneRoadTrip-Konto erforderlich. Der Nutzer ist für die Richtigkeit seiner E-Mail-Adresse verantwortlich. Sie dient der Kommunikation zu seinen Karten, insbesondere für die in Artikel 7 vorgesehenen Ankündigungen."],
+["3. Inhalte des Nutzers","Der Nutzer ist allein verantwortlich für die Texte, Fotos und Links, die er hinzufügt. Er sichert zu, die erforderlichen Rechte an den veröffentlichten Fotos und Inhalten zu besitzen. Er räumt OneRoadTrip unentgeltlich und nicht exklusiv das Recht ein, diese Inhalte für die gesamte Dauer der Veröffentlichung in der Karte zu speichern und anzuzeigen. OneRoadTrip verpflichtet sich, die Karte und ihre Inhalte ohne ausdrückliche Zustimmung des Nutzers nicht für eigene Zwecke zu verwenden, insbesondere nicht auf seiner Website, in seinen Reiserouten oder in seiner Kommunikation."],
+["4. Hinweis „Bereitgestellt von OneRoadTrip.com“","Jede Karte zeigt den Hinweis „Bereitgestellt von OneRoadTrip.com“ mit einem Link zur Website. Dieser Hinweis ist Bestandteil der Karte. Er darf weder verborgen noch verändert noch entfernt werden. Der Kartenrahmen darf nicht so beschnitten oder überdeckt werden, dass der Hinweis verborgen ist."],
+["5. Affiliate-Links","Der Nutzer darf eigene Affiliate-Links hinzufügen, insbesondere zu Hotels. Etwaige Provisionen stehen ihm zu. Er ist dafür verantwortlich, die Regeln der jeweiligen Partnerprogramme einzuhalten und seine Leser gemäß dem geltenden Recht zu informieren."],
+["6. Laufzeit","OneRoadTrip verpflichtet sich, jede veröffentlichte Karte ab ihrer ersten Veröffentlichung mindestens zwölf (12) Monate lang anzuzeigen. Nach Ablauf dieses Zeitraums verlängert sich die Anzeige automatisch um jeweils weitere zwölf (12) Monate."],
+["7. Entfernung durch OneRoadTrip","Außer in Missbrauchsfällen nach Artikel 8 kann OneRoadTrip die Anzeige einer Karte beenden, insbesondere bei einer Änderung seiner Richtlinien, mit einer Frist von einem (1) Monat, die dem Nutzer per E-Mail angekündigt wird. Diese Entfernung kann nicht vor Ende der in Artikel 6 vorgesehenen Mindestlaufzeit von zwölf (12) Monaten wirksam werden."],
+["8. Sofortige Entfernung bei Missbrauch","OneRoadTrip kann eine Karte bei Missbrauch sofort und ohne Ankündigung entfernen, insbesondere bei: rechtswidrigen, hasserfüllten, gewaltverherrlichenden, irreführenden oder anstößigen Inhalten; Verletzung von Rechten Dritter, einschließlich Bildrechten; schädlichen, betrügerischen oder Spam-Links; Verbergen oder Verändern des Hinweises nach Artikel 4; Einbindung auf einer Website mit rechtswidrigen Inhalten; jeder Nutzung, die gegen das Gesetz oder diese Bedingungen verstößt."],
+["9. Löschung durch den Nutzer","Der Nutzer kann seine Karte jederzeit über die Erstellungsseite bearbeiten oder löschen. Eine gelöschte Karte erscheint nicht mehr auf den Websites, in die sie eingebunden war."],
+["10. Statistiken und Daten","Die Karte setzt keine Cookies. Um die Nutzung des Dienstes zu messen, erfasst OneRoadTrip anonym den Namen der Website, auf der die Karte angezeigt wird, die Zahl der Aufrufe und die Zahl der Klicks auf den Hinweis. Personenbezogene Daten des Kontos werden gemäß den {gen} verarbeitet."],
+["11. Kostenlosigkeit und Haftung","Der Dienst ist kostenlos und wird so bereitgestellt, wie er ist. Die angezeigten Entfernungen und Fahrzeiten sind Richtwerte. Haftungsbeschränkungen, höhere Gewalt und anwendbares Recht richten sich nach den {gen}."]
+]},
+nl:{t:"Gebruiksvoorwaarden voor ingesloten kaarten",gen:"algemene gebruiksvoorwaarden van de site",upd:"Laatst bijgewerkt: december 2026",a:[
+["1. Doel","OneRoadTrip biedt gratis een dienst aan waarmee een reiskaart (etappes, teksten, foto's, links) kan worden gemaakt en via een insluitcode op een website van derden, bijvoorbeeld een blog, kan worden getoond. Deze voorwaarden vullen de {gen} aan. Bij tegenstrijdigheid gelden voor ingesloten kaarten deze voorwaarden."],
+["2. Account","Voor het maken en publiceren van een kaart is een OneRoadTrip-account nodig. De gebruiker is verantwoordelijk voor de juistheid van zijn e-mailadres, dat wordt gebruikt voor berichten over zijn kaarten, met name de aankondigingen bedoeld in artikel 7."],
+["3. Inhoud van de gebruiker","De gebruiker is als enige verantwoordelijk voor de teksten, foto's en links die hij toevoegt. Hij garandeert dat hij de nodige rechten heeft op de gepubliceerde foto's en inhoud. Hij verleent OneRoadTrip kosteloos en niet-exclusief het recht om deze inhoud gedurende de hele publicatieduur in de kaart te hosten en te tonen. OneRoadTrip verbindt zich ertoe de kaart en de inhoud ervan niet voor eigen gebruik in te zetten, met name niet op zijn site, in zijn reisroutes of in zijn communicatie, zonder uitdrukkelijke toestemming van de gebruiker."],
+["4. Vermelding ‘Mogelijk gemaakt door OneRoadTrip.com’","Elke kaart toont de vermelding ‘Mogelijk gemaakt door OneRoadTrip.com’ met een link naar de site. Deze vermelding maakt deel uit van de kaart. Ze mag niet worden verborgen, gewijzigd of verwijderd. Het kader van de kaart mag niet zo worden bijgesneden of bedekt dat de vermelding verborgen raakt."],
+["5. Affiliatelinks","De gebruiker mag zijn eigen affiliatelinks toevoegen, met name naar hotels. Eventuele commissies komen hem toe. Hij is verantwoordelijk voor het naleven van de regels van de betrokken affiliateprogramma's en voor het informeren van zijn lezers volgens de toepasselijke wet."],
+["6. Duur","OneRoadTrip verbindt zich ertoe elke gepubliceerde kaart minimaal twaalf (12) maanden vanaf de eerste publicatie te tonen. Na afloop van deze periode wordt de weergave automatisch verlengd met opeenvolgende periodes van twaalf (12) maanden."],
+["7. Verwijdering door OneRoadTrip","Behalve bij misbruik zoals bedoeld in artikel 8 kan OneRoadTrip de weergave van een kaart beëindigen, met name bij een wijziging van zijn beleid, met een opzegtermijn van één (1) maand die per e-mail aan de gebruiker wordt gemeld. Deze verwijdering kan niet ingaan vóór het einde van de minimumperiode van twaalf (12) maanden uit artikel 6."],
+["8. Onmiddellijke verwijdering bij misbruik","OneRoadTrip kan een kaart bij misbruik onmiddellijk en zonder aankondiging verwijderen, met name bij: onwettige, haatdragende, gewelddadige, misleidende of aanstootgevende inhoud; inbreuk op rechten van derden, waaronder fotorechten; schadelijke, frauduleuze of spamlinks; het verbergen of wijzigen van de vermelding uit artikel 4; insluiting op een website met onwettige inhoud; elk gebruik in strijd met de wet of deze voorwaarden."],
+["9. Verwijdering door de gebruiker","De gebruiker kan zijn kaart op elk moment wijzigen of verwijderen via de aanmaakpagina. Een verwijderde kaart verschijnt niet meer op de websites waarin ze was ingesloten."],
+["10. Statistieken en gegevens","De kaart plaatst geen cookies. Om het gebruik van de dienst te meten, registreert OneRoadTrip anoniem de naam van de website waarop de kaart wordt getoond, het aantal weergaven en het aantal klikken op de vermelding. Persoonsgegevens van het account worden verwerkt volgens de {gen}."],
+["11. Kosteloosheid en aansprakelijkheid","De dienst is gratis en wordt geleverd zoals hij is. De getoonde afstanden en reistijden zijn indicatief. Aansprakelijkheidsbeperkingen, overmacht en toepasselijk recht zijn die van de {gen}."]
+]}
+};
+var LANGS=["fr","en","es","it","pt","de","nl"];
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+function show(l){
+  if(LANGS.indexOf(l)<0)l="en";var x=C[l];
+  document.documentElement.lang=l;document.title=x.t+" | OneRoadTrip";document.getElementById("lang").value=l;
+  var gen='<a href="/cgu-'+l+'.html">'+esc(x.gen)+'</a>';
+  var h='<h1>'+esc(x.t)+'</h1>';
+  x.a.forEach(function(a){h+='<h2>'+esc(a[0])+'</h2><p>'+esc(a[1]).split("{gen}").join(gen)+'</p>';});
+  h+='<p class="upd">'+esc(x.upd)+'</p>';
+  document.getElementById("c").innerHTML=h;
+  try{var u=new URL(location.href);u.searchParams.set("lang",l);history.replaceState(null,"",u);}catch(e){}
+}
+var q=(new URLSearchParams(location.search).get("lang")||"").toLowerCase();
+if(LANGS.indexOf(q)<0){q=(navigator.language||"en").slice(0,2).toLowerCase();}
+show(q);
+document.getElementById("lang").addEventListener("change",function(e){show(e.target.value);});
+}
+
+/* ================= PAGE DE BLOG D'ESSAI ================= */
+function runEssai(){
+document.getElementById("go").addEventListener("click",function(){
+  var c=document.getElementById("code").value;
+  /* Sur ton ordinateur, le code pointe vers le vrai site : on le fait pointer vers le site local pour l'essai. */
+  if(location.hostname==="localhost"||/^127\./.test(location.hostname)) c=c.split("https://www.oneroadtrip.com/creer-carte.html").join(location.origin+location.pathname);
+  document.getElementById("zone").innerHTML=c;
+});
+}
+
+if(MODE==="widget"){
+  noindex();
+  document.documentElement.style.height="100%";
+  loadCss("https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css");
+  mount("T_widget");
+  loadJs("https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js").then(runWidget);
+} else if(MODE==="cond"){
+  mount("T_cond");runCond();
+} else if(MODE==="essai"){
+  noindex();mount("T_essai");runEssai();
+} else {
+  mount("T_editor");
+  var fb="https://www.gstatic.com/firebasejs/10.12.2/";
+  loadJs(fb+"firebase-app-compat.js")
+   .then(function(){return Promise.all([loadJs(fb+"firebase-auth-compat.js"),loadJs(fb+"firebase-firestore-compat.js"),loadJs(fb+"firebase-storage-compat.js")]);})
+   .then(function(){return loadJs("/js/ort-config.js");})
+   .then(function(){return loadJs("/js/ort-routing.js");})
+   .catch(function(e){console.warn("[CARTE] chargement:",e);})
+   .then(runEditor);
+}
+})();
+</script>
+<!-- ort-page-tracking-v1 -->
+<script>
+(function(){try{
+  if(window.__ortTrackStarted)return; window.__ortTrackStarted=true;
+  /* Rien n'est envoye depuis le site local (tests) ni depuis un appareil marque "ne pas me compter"
+     (ouvrir une page avec ?ort_no_stats=1 pour marquer l'appareil, ?ort_no_stats=0 pour annuler). */
+  var LH=location.hostname||"";if(location.protocol==="file:"||LH==="localhost"||LH==="[::1]"||/^127\./.test(LH)||/^192\.168\./.test(LH)||/^10\./.test(LH))return;
+  try{var NQ=new URLSearchParams(location.search).get("ort_no_stats");if(NQ==="1")localStorage.setItem("ort_no_stats","1");if(NQ==="0")localStorage.removeItem("ort_no_stats");if(localStorage.getItem("ort_no_stats")==="1")return;}catch(e){}
+  var openTs=Date.now(),maxScroll=0,sent=false;
+  function device(){try{var w=window.innerWidth||0;return (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||w<=900)?"mobile":"desktop";}catch(e){return "unknown";}}
+  function campaign(){try{var p=new URLSearchParams(location.search);var c=p.get("utm_campaign")||p.get("utm_source")||p.get("src")||"";return c?String(c).slice(0,80):"(direct)";}catch(e){return "(direct)";}}
+  function referrer(){try{var r=(document&&document.referrer)?document.referrer:"";if(!r||typeof r!=="string")return "(direct)";var h="";try{h=new URL(r).hostname;}catch(e){return "(direct)";}h=h.replace(/^www\./,"");if(!h)return "(direct)";if(h.indexOf("oneroadtrip")!==-1)return "(interne)";return h.slice(0,80);}catch(e){return "(direct)";}}
+  function visitorId(){try{var k="ort_vid";var v=localStorage.getItem(k);if(!v){v="v"+Date.now().toString(36)+Math.random().toString(36).slice(2,10);localStorage.setItem(k,v);}return v;}catch(e){return "(anon)";}}
+  function lang(){try{return (typeof currentLang!=="undefined"&&currentLang)?currentLang:((document&&document.documentElement&&document.documentElement.lang)||"?");}catch(e){return "?";}}
+  window.addEventListener("scroll",function(){try{var el=document.scrollingElement||document.documentElement;if(!el)return;var sc=el.scrollTop/((el.scrollHeight-el.clientHeight)||1)*100;if(sc>maxScroll)maxScroll=Math.min(100,Math.round(sc));}catch(e){}},{passive:true});
+  function send(){
+    if(sent)return; sent=true;
+    try{
+      var dur=Date.now()-openTs;
+      var body={fields:{tpl:{integerValue:0},itin:{stringValue:"__PAGE__"},cc:{stringValue:"__PAGE__"},lang:{stringValue:lang()},device:{stringValue:device()},campaign:{stringValue:campaign()},referrer:{stringValue:referrer()},visitor:{stringValue:visitorId()},durationMs:{integerValue:dur},scrollPct:{integerValue:maxScroll},page:{stringValue:"creer-carte"},ts:{timestampValue:new Date(openTs).toISOString()}}};
+      var url="https://firestore.googleapis.com/v1/projects/oneroadtrip-prod/databases/(default)/documents/template_events";
+      var blob=new Blob([JSON.stringify(body)],{type:"application/json"});
+      if(navigator.sendBeacon){navigator.sendBeacon(url,blob);}else{fetch(url,{method:"POST",body:JSON.stringify(body),keepalive:true});}
+    }catch(e){}
+  }
+  window.addEventListener("visibilitychange",function(){if(document.visibilityState==="hidden")send();});
+  window.addEventListener("pagehide",send);
+  window.addEventListener("beforeunload",send);
+}catch(e){}})();
+</script>
+<!-- /ort-page-tracking-v1 -->
+</body>
+</html>

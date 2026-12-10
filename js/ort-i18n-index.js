@@ -1118,14 +1118,14 @@
       "de": "Roadtrip-Planer: Erstelle oder finde deine Route"
     },
     "lede": {
-      "fr": "Choisissez votre point d'entrée : nos parcours prêts à l'emploi, un tracé entre deux villes, une sélection de lieux, le planisphère, ou simplement une phrase.",
-      "en": "Pick your entry point: our ready-made routes, a route between two cities, a selection of places, the world map, or just one sentence.",
-      "es": "Elige tu punto de entrada: nuestras rutas listas, un trazado entre dos ciudades, una selección de lugares, el planisferio o una simple frase.",
-      "it": "Scegli il tuo punto di partenza: i nostri percorsi pronti, un tracciato tra due città, una selezione di luoghi, il planisfero o una semplice frase.",
-      "pt": "Escolha o seu ponto de entrada: os nossos percursos prontos, um traçado entre duas cidades, uma seleção de lugares, o planisfério ou apenas uma frase.",
-      "ar": "اختر نقطة البداية: مساراتنا الجاهزة، أو مسار بين مدينتين، أو مجموعة أماكن، أو خريطة العالم، أو جملة واحدة فقط.",
-      "nl": "Kies je startpunt: onze kant-en-klare routes, een traject tussen twee steden, een selectie plaatsen, de wereldkaart, of gewoon één zin.",
-      "de": "Wähle deinen Einstieg: unsere fertigen Routen, eine Strecke zwischen zwei Städten, eine Auswahl an Orten, die Weltkarte oder einfach ein Satz."
+      "fr": "Explorez {n} itinéraires vérifiés dans {c} pays. Choisissez un circuit et adaptez ses étapes à votre rythme, ou créez votre propre road trip gratuitement, sans compte.",
+      "en": "Explore {n} verified itineraries in {c} countries. Pick a route and adapt its stops to your pace, or create your own road trip for free, no account needed.",
+      "es": "Explora {n} rutas verificadas en {c} países. Elige un circuito y adapta sus etapas a tu ritmo, o crea tu propio road trip gratis, sin cuenta.",
+      "it": "Esplora {n} itinerari verificati in {c} paesi. Scegli un percorso e adatta le tappe al tuo ritmo, oppure crea il tuo road trip gratis, senza account.",
+      "pt": "Explore {n} roteiros verificados em {c} países. Escolha um circuito e adapte as etapas ao seu ritmo, ou crie a sua própria road trip gratuitamente, sem conta.",
+      "ar": "استكشف {n} مسارًا موثّقًا في {c} دول. اختر مسارًا وعدّل محطاته حسب وتيرتك، أو أنشئ رحلتك البرية الخاصة مجانًا ودون حساب.",
+      "nl": "Ontdek {n} gecontroleerde routes in {c} landen. Kies een route en pas de etappes aan je eigen tempo aan, of maak gratis je eigen roadtrip, zonder account.",
+      "de": "Entdecke {n} geprüfte Routen in {c} Ländern. Wähle eine Route und passe die Etappen deinem Tempo an, oder erstelle kostenlos deinen eigenen Roadtrip, ohne Konto."
     },
     "tripsLbl": {
       "fr": "road trips",
