@@ -1160,7 +1160,7 @@ $("#aiGo").addEventListener("click",function(){
      Seuls les lieux sans coordonnées (ou aberrantes) sont cherchés, 4 à la fois. */
   steps.forEach(function(st,k){
     if(st.lat==null)return;
-    for(var j=k-1;j>=0;j--){if(steps[j].lat!=null){if(km(st,steps[j])>1500){st.lat=null;st.lon=null;}break;}}
+    for(var j=k-1;j>=0;j--){if(steps[j].lat!=null){if(st.mode!=="flight" && km(st,steps[j])>1500){st.lat=null;st.lon=null;}break;}}
   });
   var todo=steps.filter(function(st){return st.lat==null;}),done=0;
   function locate(st){
