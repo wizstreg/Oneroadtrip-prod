@@ -488,6 +488,19 @@ main{padding-block:40px 64px}
 .hero-entry .et span{font-size:12px;color:rgba(255,255,255,.72)}
 .hero-entry .go{margin-left:auto;opacity:.6}
 .hero-entry .go .ico{width:16px;height:16px}
+/* Bandeau defilant des medias (a droite du titre) */
+.heroB-side{display:flex;flex-direction:column;align-items:flex-end;gap:16px;flex:none}
+.press-strip{display:block;width:440px;max-width:100%;color:#fff;text-decoration:none}
+.press-strip .press-lbl{display:block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:rgba(255,255,255,.7);margin-bottom:7px;text-align:right}
+.press-view{display:block;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.press-track{display:flex;gap:10px;width:max-content;animation:pressRoll 32s linear infinite}
+.press-strip:hover .press-track,.press-strip:focus-visible .press-track{animation-play-state:paused}
+.press-item{flex:none;display:flex;align-items:center;height:36px;padding:0 12px;background:#fff;border-radius:8px;color:#113f7a;font-weight:700;font-size:13px;white-space:nowrap}
+.press-item img{height:24px;width:auto;display:block}
+.press-item.press-fill{padding:0;overflow:hidden}.press-item.press-fill img{height:36px}
+@keyframes pressRoll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.press-track{animation:none}.press-view{overflow-x:auto}}
+@media(max-width:920px){.heroB-side{align-items:flex-start;max-width:none;width:100%}.press-strip{width:100%}.press-strip .press-lbl{text-align:left}}
 .heroB .module{align-self:stretch}
 @media(max-width:920px){
   .heroB .wrap{padding-block:28px}
@@ -565,14 +578,20 @@ main{padding-block:40px 64px}
     <div class="heroB-top">
       <div class="heroB-copy">
         <h1 id="heroTitle">Planeador de road trip: crie ou encontre o seu roteiro</h1>
-        <p class="lede" id="heroSub">Explore {n} roteiros verificados em {c} países. Escolha um circuito e adapte as etapas ao seu ritmo, ou crie a sua própria road trip gratuitamente, sem conta.</p>
+        <p class="lede" id="heroSub">Explore 1.156 roteiros verificados em 105 países. Escolha um circuito e adapte as etapas ao seu ritmo, ou crie a sua própria road trip gratuitamente, sem conta.</p>
       </div>
-      <div class="heroB-stats">
+      <div class="heroB-side">
+        <a class="press-strip" id="pressStrip" href="/media-en.html" dir="ltr">
+          <span class="press-lbl" id="pressLbl">As featured in</span>
+          <span class="press-view"><span class="press-track"><span class="press-item press-fill"><img src="/assets/news/bandeau/quotidien-du-tourisme.webp" alt="Le Quotidien du Tourisme" height="36" decoding="async"></span><span class="press-item"><img src="/assets/news/bandeau/la-razon.webp" alt="La Razón" height="24" decoding="async"></span><span class="press-item"><img src="/assets/news/bandeau/notebookcheck.webp" alt="Notebookcheck" height="24" decoding="async"></span><span class="press-item"><img src="/assets/news/bandeau/european-purpose.webp" alt="European Purpose" height="24" decoding="async"></span><span class="press-item"><img src="/assets/news/bandeau/infostourisme.webp" alt="InfosTourisme" height="24" decoding="async"></span><span class="press-item"><img src="/assets/news/bandeau/le-petit-journal.webp" alt="Le Petit Journal" height="24" decoding="async"></span><span class="press-item press-fill"><img src="/assets/news/bandeau/boredom-at-work.webp" alt="Boredom at Work" height="36" decoding="async"></span><span class="press-item press-fill" aria-hidden="true"><img src="/assets/news/bandeau/quotidien-du-tourisme.webp" alt="" height="36" decoding="async"></span><span class="press-item" aria-hidden="true"><img src="/assets/news/bandeau/la-razon.webp" alt="" height="24" decoding="async"></span><span class="press-item" aria-hidden="true"><img src="/assets/news/bandeau/notebookcheck.webp" alt="" height="24" decoding="async"></span><span class="press-item" aria-hidden="true"><img src="/assets/news/bandeau/european-purpose.webp" alt="" height="24" decoding="async"></span><span class="press-item" aria-hidden="true"><img src="/assets/news/bandeau/infostourisme.webp" alt="" height="24" decoding="async"></span><span class="press-item" aria-hidden="true"><img src="/assets/news/bandeau/le-petit-journal.webp" alt="" height="24" decoding="async"></span><span class="press-item press-fill" aria-hidden="true"><img src="/assets/news/bandeau/boredom-at-work.webp" alt="" height="36" decoding="async"></span></span></span>
+        </a>
+        <div class="heroB-stats">
         <div class="s"><b id="heroCount">1 156</b><span id="statTripsLabel">road trips</span></div>
         <div class="s"><b id="statCountries">105</b><span id="statCountriesLabel">países</span></div>
         <div class="s"><b id="statPlaces">8 991</b><span id="statPlacesLabel">lugares</span></div>
         <div class="s"><b id="statVisits">36 111</b><span id="statVisitsLabel">visitas</span></div>
         <div class="s"><b id="statActivities">20 815</b><span id="statActivitiesLabel">atividades</span></div>
+        </div>
       </div>
     </div>
 
@@ -1079,6 +1098,11 @@ if(currentLang === 'ar') document.documentElement.dir = 'rtl';
 /* Langue : c'est /js/ort-header.js qui affiche le selecteur. */
 
 document.getElementById('heroSub').textContent = T2.lede;
+(function(){
+  var PRESS = {fr:'Ils parlent de nous',en:'As featured in',es:'Hablan de nosotros',it:'Parlano di noi',pt:'Falam de nós',ar:'تحدثوا عنا',nl:'Zij schrijven over ons',de:'Sie berichten über uns'};
+  var lbl = document.getElementById('pressLbl'); if(lbl) lbl.textContent = PRESS[currentLang] || PRESS.en;
+  var a = document.getElementById('pressStrip'); if(a) a.href = '/media-' + (currentLang === 'ar' ? 'en' : currentLang) + '.html';
+})();
 (function(){
   var ARGS = ORT_I18N_INDEX.ARGS;
   var el = document.getElementById('heroArgs');
