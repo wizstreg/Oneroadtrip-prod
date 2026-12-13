@@ -212,6 +212,8 @@
       { href: urls.cookies, label: T.cookiePolicy },
       { href: urls.about, label: T.about },
       { href: pressUrl, label: T.pressRoom },
+      { href: '/blogger-travel-maps.html?lang=' + (['fr','en','es','it','pt','de','nl'].indexOf(lang) !== -1 ? lang : 'en'),
+        label: ({ fr: 'Cartes des blogueurs', en: "Bloggers' maps", es: 'Mapas de blogueros', it: 'Mappe dei blogger', pt: 'Mapas de bloggers', de: 'Karten von Bloggern', nl: 'Kaarten van bloggers', ar: 'خرائط المدونين' })[lang] || "Bloggers' maps" },
       { href: '/blog/', label: T.blog }
     ];
 

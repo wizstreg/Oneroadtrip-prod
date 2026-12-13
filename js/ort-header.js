@@ -909,9 +909,6 @@
         <a class="ort-nav-link ort-nav-large" id="partnersLink" href="${newsUrl(lang, 'partners')}" aria-label="${partnersLabel}">
           <span aria-hidden="true">🤝</span><span class="lbl">${partnersLabel}</span>
         </a>
-        <a class="ort-nav-link" id="blogLink" href="/blog/" aria-label="${blogLabel}">
-          <span aria-hidden="true">✍️</span><span class="lbl">${blogLabel}</span>
-        </a>
         <a class="ort-nav-link" id="btnTrips" href="/dashboard_user.html?lang=${lang}" aria-label="${tripsLabel}">
           <span aria-hidden="true">🏠</span><span class="lbl">${tripsLabel}</span>
         </a>
