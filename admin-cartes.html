@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<!-- ort-pwa-injected-v1 -->
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="OneRoadTrip">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png">
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/service-worker.js').catch(() => {});
+    });
+  }
+</script>
+<script src="/pwa-install-button.js" defer></script>
+<!-- /ort-pwa-injected-v1 -->
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Admin · Cartes des blogs | OneRoadTrip</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="/js/ort-config.js"></script>
+<style>
+:root{--navy:#113F7A;--accent:#C2410C;--ink:#1A1A2E;--soft:#5C6470;--border:#E5E7EB;--bg:#FAFBFC;--ok:#2e6b4d;--okbg:#e3efe7;--err:#97301f;--errbg:#f9e9e5}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:#fff;border-bottom:1px solid var(--border)}
+header .w{display:flex;align-items:center;gap:12px;height:58px}
+.w{max-width:1300px;margin:0 auto;padding:0 18px}
+.brand{font-weight:800;color:var(--navy);font-size:18px;text-decoration:none;margin-right:auto}
+button,select,input{font:inherit}
+.btn{border:1px solid var(--border);background:#fff;border-radius:9px;padding:6px 11px;cursor:pointer;color:var(--ink);white-space:nowrap}
+.btn.p{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.btn.d{color:var(--err)}
+.btn.d:hover{background:var(--errbg)}
+.btn.g{color:var(--ok)}
+h1{font-size:24px;margin:22px 0 4px}
+.sub{color:var(--soft);margin:0 0 16px}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:16px}
+@media (max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:#fff;border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+.kpi b{display:block;font-size:24px;color:var(--navy)}
+.kpi span{color:var(--soft);font-size:13px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.bar input{flex:1;min-width:200px;border:1px solid var(--border);border-radius:9px;padding:8px 11px;background:#fff}
+.bar input[type=checkbox]{flex:0 0 auto;min-width:0;width:auto}
+.bar select{border:1px solid var(--border);border-radius:9px;padding:8px 10px;background:#fff}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--border);border-radius:12px;overflow:hidden}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+th{background:#F3F5F8;font-size:12.5px;color:var(--soft);cursor:pointer;user-select:none}
+tr:last-child td{border-bottom:0}
+td.t b{display:block}
+td.t small{color:var(--soft);word-break:break-all}
+.st{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700}
+.st.on{background:var(--okbg);color:var(--ok)}
+.st.off{background:var(--errbg);color:var(--err)}
+.acts{display:flex;flex-wrap:wrap;gap:5px}
+.blogs{font-size:12.5px;color:var(--soft)}
+.blogs a{color:var(--navy)}
+.msg{background:#fff;border:1px solid var(--border);border-radius:12px;padding:30px;text-align:center;color:var(--soft)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;opacity:0;transition:.25s;pointer-events:none;z-index:99}
+.toast.show{opacity:1}
+dialog{border:0;border-radius:14px;padding:0;width:min(900px,94vw);height:min(720px,90vh)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog .hd{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--border)}
+dialog .hd b{flex:1}
+dialog iframe{width:100%;height:calc(100% - 52px);border:0;display:block}
+.hidden{display:none!important}
+tr.grp td{background:#EBF2FA;font-weight:700;color:var(--navy);border-top:2px solid #C9D8EC}
+tr.grp small{font-weight:400;color:var(--soft)}
+</style>
+</head>
+<body>
+<header><div class="w">
+  <a class="brand" href="/">OneRoadTrip · Admin cartes</a>
+  <a class="btn" href="/galerie-cartes.html" target="_blank" rel="noopener">Voir la galerie</a>
+  <span id="who" style="color:var(--soft);font-size:13px"></span>
+  <button class="btn" id="btnLogin">Se connecter avec Google</button>
+  <button class="btn hidden" id="btnLogout">Se déconnecter</button>
+</div></header>
+
+<div class="w">
+  <h1>Cartes intégrées sur les blogs</h1>
+  <p class="sub">Toutes les cartes créées par les blogueurs, avec leurs affichages et les blogs où elles apparaissent.</p>
+
+  <div id="gate" class="msg">Connecte-toi avec ton compte admin.</div>
+
+  <div id="app" class="hidden">
+    <div class="kpis">
+      <div class="kpi"><b id="kCartes">0</b><span>cartes</span></div>
+      <div class="kpi"><b id="kActives">0</b><span>actives</span></div>
+      <div class="kpi"><b id="kBlogs">0</b><span>blogs différents</span></div>
+      <div class="kpi"><b id="kVues">0</b><span>affichages</span></div>
+      <div class="kpi"><b id="kClics">0</b><span>clics « Propulsé par »</span></div>
+      <div class="kpi"><b id="kGal">0</b><span>galerie : en ligne / retirées</span></div>
+    </div>
+    <div class="bar">
+      <input id="q" placeholder="Chercher un titre, un numéro de carte, un blog, un compte…">
+      <select id="fStatus"><option value="">Tous les statuts</option><option value="active">Actives</option><option value="retiree">Retirées</option><option value="galok">Dans la galerie</option><option value="galwait">Retirées de la galerie</option></select>
+      <select id="fLang"><option value="">Toutes les langues</option><option>fr</option><option>en</option><option>es</option><option>it</option><option>pt</option><option>de</option><option>nl</option></select>
+      <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="fGroup" checked> Grouper par blogueur</label>
+      <button class="btn" id="btnReload">Actualiser</button>
+      <button class="btn" id="btnCsv">Exporter (CSV)</button>
+    </div>
+    <table>
+      <thead><tr>
+        <th data-s="title">Carte</th><th data-s="status">Statut</th><th data-s="lang">Langue</th><th data-s="steps">Étapes</th>
+        <th data-s="created">Créée</th><th data-s="updated">Modifiée</th><th data-s="vues">Affichages</th><th data-s="clics">Clics</th><th>Blogs</th><th>Galerie</th><th>Actions</th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p class="sub" style="margin-top:10px">Email inconnu : la carte a été publiée avant l'enregistrement des emails. Il s'affichera dès que le blogueur republiera ou modifiera sa carte.</p>
+  </div>
+</div>
+
+<dialog id="dlg"><div class="hd"><b id="dlgT"></b><a class="btn" id="dlgOpen" target="_blank" rel="noopener">Ouvrir dans un onglet</a><button class="btn" id="dlgX">Fermer</button></div><iframe id="dlgF"></iframe></dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+(function(){
+var ADMINS=["sorcimarc1967@gmail.com","marcsorci@free.fr"];
+var SITE="https://www.oneroadtrip.com";
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function toast(t){var x=$("toast");x.textContent=t;x.classList.add("show");clearTimeout(toast._t);toast._t=setTimeout(function(){x.classList.remove("show");},2600);}
+function dt(v){try{return v&&v.toDate?v.toDate():null;}catch(e){return null;}}
+function fmt(d){return d?d.toLocaleDateString("fr-FR")+" "+d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}):"";}
+
+var cfg=window.__FIREBASE_CONFIG__||(window.ORT_CONFIG&&(window.ORT_CONFIG.PROD||window.ORT_CONFIG.PREPROD));
+if(!cfg||!cfg.apiKey){$("gate").textContent="Configuration Firebase introuvable (js/ort-config.js).";return;}
+if(!firebase.apps.length)firebase.initializeApp(cfg);
+var auth=firebase.auth(),db=firebase.firestore();
+
+$("btnLogin").onclick=function(){var p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});auth.signInWithPopup(p).catch(function(e){toast(e.message);});};
+$("btnLogout").onclick=function(){auth.signOut();};
+
+var CARTES=[],STATS={},sortKey="updated",sortDir=-1;
+
+auth.onAuthStateChanged(function(u){
+  var ok=u&&ADMINS.indexOf((u.email||"").toLowerCase())>=0;
+  $("who").textContent=u?(u.email||""):"";
+  $("btnLogin").classList.toggle("hidden",!!u);
+  $("btnLogout").classList.toggle("hidden",!u);
+  $("app").classList.toggle("hidden",!ok);
+  $("gate").classList.toggle("hidden",ok);
+  if(u&&!ok)$("gate").textContent="Ce compte n'est pas administrateur.";
+  else if(!u)$("gate").textContent="Connecte-toi avec ton compte admin.";
+  if(ok)load();
+});
+
+function load(){
+  $("rows").innerHTML='<tr><td colspan="11" style="text-align:center;color:var(--soft)">Chargement…</td></tr>';
+  var pCartes=db.collection("cartes").get().then(function(snap){
+    CARTES=[];snap.forEach(function(doc){
+      var x=doc.data(),d={};try{d=JSON.parse(x.data||"{}");}catch(e){}
+      CARTES.push({id:doc.id,title:x.title||d.title||"",status:x.status||"",lang:x.lang||"",steps:x.steps||(d.steps||[]).length,
+        owner:x.owner||"",gallery:!!x.gallery,articleUrl:x.articleUrl||"",galleryOk:!x.galleryBan,created:dt(x.createdAt),updated:dt(x.updatedAt),hotels:(d.steps||[]).filter(function(s){return s.hotel&&s.hotel.url;}).length});
+    });
+  });
+  /* Affichages et clics : collection template_events (page = carte-widget / carte-widget-clic) */
+  var pStats=db.collection("template_events").where("page","in",["carte-widget","carte-widget-clic"]).get().then(function(snap){
+    STATS={};snap.forEach(function(doc){
+      var e=doc.data(),id=e.itin||"?";
+      /* On ne compte pas tes propres visites (site OneRoadTrip, site local, cette page admin) */
+      if(/(^|\.)oneroadtrip\.com$|^localhost$|^127\./.test(e.referrer||""))return;
+      var s=STATS[id]||(STATS[id]={vues:0,clics:0,blogs:{}});
+      if(e.page==="carte-widget"){s.vues++;var b=e.referrer||"(inconnu)";s.blogs[b]=(s.blogs[b]||0)+1;}else s.clics++;
+    });
+  }).catch(function(e){console.warn("stats",e);STATS={};toast("Statistiques indisponibles : "+(e.code||e.message));});
+  Promise.all([pCartes,pStats]).then(loadOwners).then(loadSeen).then(render).catch(function(e){$("rows").innerHTML='<tr><td colspan="11" style="color:var(--err)">Erreur : '+esc(e.code||e.message)+'. Vérifie que les règles Firebase des cartes sont publiées.</td></tr>';});
+}
+
+/* Emails des blogueurs : fiche privée cartes_owners/{compte} (écrite à la publication),
+   sinon fiche users/{compte} du site si elle existe. Lisibles par l'admin seulement. */
+var OWNERS={};
+function loadOwners(){
+  var ids={};CARTES.forEach(function(c){if(c.owner)ids[c.owner]=1;});
+  return Promise.all(Object.keys(ids).map(function(uid){
+    if(OWNERS[uid]&&OWNERS[uid].email)return Promise.resolve();
+    return db.collection("cartes_owners").doc(uid).get().then(function(d){
+      if(d.exists&&d.data().email){OWNERS[uid]={email:d.data().email,name:d.data().name||""};return;}
+      return db.collection("users").doc(uid).get().then(function(u){
+        var x=u.exists?u.data():{};OWNERS[uid]={email:x.email||"",name:x.displayName||x.name||""};
+      });
+    }).catch(function(){OWNERS[uid]=OWNERS[uid]||{email:"",name:""};});
+  }));
+}
+/* Galerie : dernière fois que la carte a été vue sur le site de son article */
+function loadSeen(){
+  return Promise.all(CARTES.filter(function(c){return c.gallery&&c.articleUrl;}).map(function(c){
+    var h="";try{h=new URL(c.articleUrl).hostname.replace(/^www\./,"").toLowerCase();}catch(e){}
+    if(!h)return;
+    return db.collection("cartes_vues").doc(c.id+"__"+h).get().then(function(d){c.seen=d.exists&&d.data().ts&&d.data().ts.toDate?d.data().ts.toDate():null;}).catch(function(){});
+  }));
+}
+function ownerLabel(uid){var o=OWNERS[uid]||{};return o.email||("compte "+uid);}
+function rowsData(){
+  var q=$("q").value.trim().toLowerCase(),fs=$("fStatus").value,fl=$("fLang").value;
+  return CARTES.map(function(c){var s=STATS[c.id]||{vues:0,clics:0,blogs:{}};c.vues=s.vues;c.clics=s.clics;c.blogs=s.blogs;return c;})
+  .filter(function(c){
+    if(fs==="galwait"){if(!(c.gallery&&!c.galleryOk))return false;}
+    else if(fs==="galok"){if(!(c.gallery&&c.galleryOk))return false;}
+    else if(fs&&c.status!==fs)return false;
+    if(fl&&c.lang!==fl)return false;
+    if(q){var hay=(c.title+" "+c.id+" "+c.owner+" "+ownerLabel(c.owner)+" "+Object.keys(c.blogs).join(" ")).toLowerCase();if(hay.indexOf(q)<0)return false;}
+    return true;
+  }).sort(function(a,b){var x=a[sortKey],y=b[sortKey];x=x instanceof Date?+x:x;y=y instanceof Date?+y:y;x=x==null?"":x;y=y==null?"":y;return (x>y?1:x<y?-1:0)*sortDir;});
+}
+
+function render(){
+  var all=rowsData(),allBlogs={},v=0,c=0;
+  CARTES.forEach(function(x){var s=STATS[x.id];if(s){v+=s.vues;c+=s.clics;Object.keys(s.blogs).forEach(function(b){allBlogs[b]=1;});}});
+  $("kCartes").textContent=CARTES.length;
+  $("kActives").textContent=CARTES.filter(function(x){return x.status==="active";}).length;
+  $("kBlogs").textContent=Object.keys(allBlogs).filter(function(b){return b!=="(inconnu)";}).length;
+  $("kGal").textContent=CARTES.filter(function(x){return x.gallery&&x.galleryOk;}).length+" / "+CARTES.filter(function(x){return x.gallery&&!x.galleryOk;}).length;
+  $("kVues").textContent=v;$("kClics").textContent=c;
+  if(!all.length){$("rows").innerHTML='<tr><td colspan="11" style="text-align:center;color:var(--soft)">Aucune carte.</td></tr>';return;}
+  var html="";
+  if($("fGroup").checked){
+    var groups={},order=[];
+    all.forEach(function(x){var k=ownerLabel(x.owner);if(!groups[k]){groups[k]=[];order.push(k);}groups[k].push(x);});
+    order.sort(function(a,b){var va=0,vb=0;groups[a].forEach(function(x){va+=x.vues;});groups[b].forEach(function(x){vb+=x.vues;});return vb-va||a.localeCompare(b);});
+    order.forEach(function(k){
+      var g=groups[k],gv=0,gc=0,bl={};g.forEach(function(x){gv+=x.vues;gc+=x.clics;Object.keys(x.blogs).forEach(function(b){if(b!=="(inconnu)")bl[b]=1;});});
+      var em=OWNERS[g[0].owner]&&OWNERS[g[0].owner].email;
+      html+='<tr class="grp"><td colspan="11">'+(em?'<a href="mailto:'+esc(em)+'">'+esc(em)+'</a>':esc(k)+' <small>(email inconnu)</small>')+
+        ' · '+g.length+' carte'+(g.length>1?"s":"")+' · '+gv+' affichages · '+gc+' clics · '+Object.keys(bl).length+' blog'+(Object.keys(bl).length>1?"s":"")+'</td></tr>';
+      html+=g.map(rowHtml).join("");
+    });
+  } else html=all.map(rowHtml).join("");
+  $("rows").innerHTML=html;
+}
+function rowHtml(x){
+    var blogs=Object.keys(x.blogs).sort(function(a,b){return x.blogs[b]-x.blogs[a];}).map(function(b){
+      return b==="(inconnu)"?'(inconnu) '+x.blogs[b]:'<a href="https://'+esc(b)+'" target="_blank" rel="noopener">'+esc(b)+'</a> '+x.blogs[b];}).join("<br>")||"—";
+    var on=x.status==="active";
+    return '<tr>'+
+      '<td class="t"><b>'+esc(x.title||"(sans titre)")+'</b><small>'+esc(x.id)+'</small><br><small>'+esc(ownerLabel(x.owner))+'</small></td>'+
+      '<td><span class="st '+(on?"on":"off")+'">'+(on?"active":esc(x.status||"?"))+'</span></td>'+
+      '<td>'+esc(x.lang)+'</td><td>'+x.steps+(x.hotels?' <small style="color:var(--soft)">('+x.hotels+' hôtels)</small>':"")+'</td>'+
+      '<td>'+fmt(x.created)+'</td><td>'+fmt(x.updated)+'</td><td><b>'+x.vues+'</b></td><td>'+x.clics+'</td>'+
+      '<td class="blogs">'+blogs+'</td>'+
+      '<td class="blogs">'+(x.gallery?('<a href="'+esc(x.articleUrl)+'" target="_blank" rel="noopener">article</a><br>'+
+        (x.seen&&x.seen>Date.now()-60*864e5?'<small>vue sur son site le '+x.seen.toLocaleDateString("fr-FR")+'</small><br>':'<small style="color:#97301f">pas affichée sur son site : hors galerie</small><br>')+
+        (x.galleryOk?'<span class="st on">en ligne</span><br><button class="btn d" data-a="galno" data-id="'+esc(x.id)+'">Retirer</button>'
+                    :'<span class="st off">retirée</span><br><button class="btn g" data-a="galok" data-id="'+esc(x.id)+'">Remettre</button>')):"—")+'</td>'+
+      '<td><div class="acts">'+
+        '<button class="btn" data-a="view" data-id="'+esc(x.id)+'">Voir</button>'+
+        '<button class="btn" data-a="code" data-id="'+esc(x.id)+'">Code</button>'+
+        '<button class="btn" data-a="owner" data-id="'+esc(x.id)+'">Copier l\'email</button>'+
+        (on?'<button class="btn d" data-a="off" data-id="'+esc(x.id)+'">Retirer</button>':'<button class="btn g" data-a="on" data-id="'+esc(x.id)+'">Remettre en ligne</button>')+
+        '<button class="btn d" data-a="del" data-id="'+esc(x.id)+'">Supprimer</button>'+
+      '</div></td></tr>';
+}
+
+function find(id){for(var i=0;i<CARTES.length;i++)if(CARTES[i].id===id)return CARTES[i];return null;}
+function copy(t){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).catch(function(){var a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();document.execCommand("copy");a.remove();}).then(function(){toast("Copié.");});}
+
+$("rows").addEventListener("click",function(e){
+  var b=e.target.closest("button[data-a]");if(!b)return;
+  var x=find(b.dataset.id);if(!x)return;
+  var url="/creer-carte.html?id="+encodeURIComponent(x.id)+"&lang="+(x.lang||"fr");
+  if(b.dataset.a==="view"){$("dlgT").textContent=x.title||x.id;$("dlgF").src=url;$("dlgOpen").href=url;$("dlg").showModal();}
+  else if(b.dataset.a==="code"){copy('<iframe src="'+SITE+url+'" width="100%" height="450" style="border:0;max-width:100%;border-radius:12px" loading="lazy" title="'+String(x.title||"OneRoadTrip").replace(/"/g,"&quot;")+'" allowfullscreen></iframe>');}
+  else if(b.dataset.a==="owner"){copy((OWNERS[x.owner]&&OWNERS[x.owner].email)||x.owner);}
+  else if(b.dataset.a==="off"){
+    if(!confirm("Retirer « "+(x.title||x.id)+" » ?\n\nLa carte affichera « Cette carte n'est plus disponible » sur le blog. Hors abus, les conditions prévoient un préavis d'un mois au blogueur."))return;
+    setStatus(x,"retiree");
+  }
+  else if(b.dataset.a==="on"){setStatus(x,"active");}
+  else if(b.dataset.a==="galok"||b.dataset.a==="galno"){
+    var ok=b.dataset.a==="galok";
+    db.collection("cartes").doc(x.id).update({galleryBan:!ok}).then(function(){x.galleryOk=ok;render();toast(ok?"Carte remise dans la galerie.":"Carte retirée de la galerie.");}).catch(function(err){toast("Erreur : "+(err.code||err.message));});
+  }
+  else if(b.dataset.a==="del"){
+    if(!confirm("Supprimer définitivement « "+(x.title||x.id)+" » ?\n\nElle disparaît du blog et ne pourra pas être récupérée."))return;
+    db.collection("cartes").doc(x.id).delete().then(function(){CARTES=CARTES.filter(function(c){return c!==x;});render();toast("Carte supprimée.");}).catch(function(err){toast("Erreur : "+(err.code||err.message));});
+  }
+});
+function setStatus(x,st){
+  db.collection("cartes").doc(x.id).update({status:st,statusChangedAt:firebase.firestore.FieldValue.serverTimestamp()})
+  .then(function(){x.status=st;render();toast(st==="active"?"Carte remise en ligne.":"Carte retirée.");})
+  .catch(function(err){toast("Erreur : "+(err.code||err.message));});
+}
+$("dlgX").onclick=function(){$("dlg").close();$("dlgF").src="about:blank";};
+$("q").oninput=render;$("fGroup").onchange=render;$("fStatus").onchange=render;$("fLang").onchange=render;$("btnReload").onclick=load;
+document.querySelectorAll("th[data-s]").forEach(function(th){th.onclick=function(){var k=th.dataset.s;if(sortKey===k)sortDir=-sortDir;else{sortKey=k;sortDir=(k==="title"||k==="lang"||k==="status")?1:-1;}render();};});
+$("btnCsv").onclick=function(){
+  var lines=[["email","id","titre","statut","langue","etapes","hotels","creee","modifiee","affichages","clics","blogs","galerie","article","compte"]];
+  rowsData().forEach(function(x){lines.push([(OWNERS[x.owner]||{}).email||"",x.id,x.title,x.status,x.lang,x.steps,x.hotels,fmt(x.created),fmt(x.updated),x.vues,x.clics,Object.keys(x.blogs).join(" | "),x.gallery?(x.galleryOk?"en ligne":"retiree"):"",x.articleUrl,x.owner]);});
+  var csv=lines.map(function(r){return r.map(function(v){v=String(v==null?"":v);return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}).join(";");}).join("\n");
+  var a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+csv],{type:"text/csv;charset=utf-8"}));a.download="cartes-blogs.csv";a.click();
+};
+})();
+</script>
+<!-- ort-page-tracking-v1 -->
+<script>
+(function(){try{
+  if(window.__ortTrackStarted)return; window.__ortTrackStarted=true;
+  /* Rien n'est envoye depuis le site local (tests) ni depuis un appareil marque "ne pas me compter"
+     (ouvrir une page avec ?ort_no_stats=1 pour marquer l'appareil, ?ort_no_stats=0 pour annuler). */
+  var LH=location.hostname||"";if(location.protocol==="file:"||LH==="localhost"||LH==="[::1]"||/^127\./.test(LH)||/^192\.168\./.test(LH)||/^10\./.test(LH))return;
+  try{var NQ=new URLSearchParams(location.search).get("ort_no_stats");if(NQ==="1")localStorage.setItem("ort_no_stats","1");if(NQ==="0")localStorage.removeItem("ort_no_stats");if(localStorage.getItem("ort_no_stats")==="1")return;}catch(e){}
+  var openTs=Date.now(),maxScroll=0,sent=false;
+  function device(){try{var w=window.innerWidth||0;return (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||w<=900)?"mobile":"desktop";}catch(e){return "unknown";}}
+  function campaign(){try{var p=new URLSearchParams(location.search);var c=p.get("utm_campaign")||p.get("utm_source")||p.get("src")||"";return c?String(c).slice(0,80):"(direct)";}catch(e){return "(direct)";}}
+  function referrer(){try{var r=(document&&document.referrer)?document.referrer:"";if(!r||typeof r!=="string")return "(direct)";var h="";try{h=new URL(r).hostname;}catch(e){return "(direct)";}h=h.replace(/^www\./,"");if(!h)return "(direct)";if(h.indexOf("oneroadtrip")!==-1)return "(interne)";return h.slice(0,80);}catch(e){return "(direct)";}}
+  function visitorId(){try{var k="ort_vid";var v=localStorage.getItem(k);if(!v){v="v"+Date.now().toString(36)+Math.random().toString(36).slice(2,10);localStorage.setItem(k,v);}return v;}catch(e){return "(anon)";}}
+  function lang(){try{return (typeof currentLang!=="undefined"&&currentLang)?currentLang:((document&&document.documentElement&&document.documentElement.lang)||"?");}catch(e){return "?";}}
+  window.addEventListener("scroll",function(){try{var el=document.scrollingElement||document.documentElement;if(!el)return;var sc=el.scrollTop/((el.scrollHeight-el.clientHeight)||1)*100;if(sc>maxScroll)maxScroll=Math.min(100,Math.round(sc));}catch(e){}},{passive:true});
+  function send(){
+    if(sent)return; sent=true;
+    try{
+      var dur=Date.now()-openTs;
+      var body={fields:{tpl:{integerValue:0},itin:{stringValue:"__PAGE__"},cc:{stringValue:"__PAGE__"},lang:{stringValue:lang()},device:{stringValue:device()},campaign:{stringValue:campaign()},referrer:{stringValue:referrer()},visitor:{stringValue:visitorId()},durationMs:{integerValue:dur},scrollPct:{integerValue:maxScroll},page:{stringValue:"admin-cartes"},ts:{timestampValue:new Date(openTs).toISOString()}}};
+      var url="https://firestore.googleapis.com/v1/projects/oneroadtrip-prod/databases/(default)/documents/template_events";
+      var blob=new Blob([JSON.stringify(body)],{type:"application/json"});
+      if(navigator.sendBeacon){navigator.sendBeacon(url,blob);}else{fetch(url,{method:"POST",body:JSON.stringify(body),keepalive:true});}
+    }catch(e){}
+  }
+  window.addEventListener("visibilitychange",function(){if(document.visibilityState==="hidden")send();});
+  window.addEventListener("pagehide",send);
+  window.addEventListener("beforeunload",send);
+}catch(e){}})();
+</script>
+<!-- /ort-page-tracking-v1 -->
+</body>
+</html>

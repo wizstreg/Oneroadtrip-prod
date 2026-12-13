@@ -11,13 +11,14 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png">
 <script>
-  if ('serviceWorker' in navigator) {
+  /* Carte affichée sur un blog (?id= ou ?preview=) : rien de tout ça, pour rester légère */
+  if ('serviceWorker' in navigator && !/[?&](id|preview)=/.test(location.search)) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('/service-worker.js').catch(() => {});
     });
   }
 </script>
-<script src="/pwa-install-button.js" defer></script>
+<script>if(!/[?&](id|preview)=/.test(location.search)){var s=document.createElement("script");s.src="/pwa-install-button.js";s.defer=true;document.head.appendChild(s);}</script>
 <!-- /ort-pwa-injected-v1 -->
 
 <meta charset="utf-8">
@@ -118,7 +119,7 @@ dialog h3{margin:0 0 12px}
 .au-err{background:var(--err-bg);color:var(--err);padding:8px 11px;border-radius:8px;font-size:13.5px;margin-bottom:10px;display:none}
 .linkbtn{background:none;border:0;color:var(--accent);cursor:pointer;font:inherit;padding:0}
 .seeprev{display:none}
-@media (max-width:960px){.sticky{position:static}.seeprev{display:block;position:fixed;right:14px;bottom:14px;z-index:900;box-shadow:0 6px 18px rgba(0,0,0,.25)}}
+@media (max-width:960px){.sticky{position:static}.seeprev{display:block;position:fixed;right:14px;bottom:72px;z-index:900;box-shadow:0 6px 18px rgba(0,0,0,.25)}}
 .hidden{display:none!important}
 .aiblock{border-color:#C2410C;background:#FFFFFF}
 .ai-lead{margin:0 0 10px;color:var(--soft)}
@@ -127,13 +128,19 @@ dialog h3{margin:0 0 12px}
 .or{display:flex;align-items:center;gap:14px;margin:6px 0 22px;color:#113F7A;font-weight:900;font-size:22px}
 .or::before,.or::after{content:"";flex:1;height:2px;background:#113F7A;opacity:.35}
 .manual{border-color:#113F7A}
-.btn.pubfloat{position:fixed;right:22px;bottom:22px;z-index:950;font-size:16px;padding:14px 22px;border-radius:999px;background:#113F7A;color:#fff;box-shadow:0 8px 24px rgba(17,63,122,.35)}
+.floatbar{position:fixed;right:22px;bottom:22px;z-index:950;display:flex;gap:10px;align-items:center}
+.btn.resetfloat{font-size:15px;padding:13px 18px;border-radius:999px;background:#fff;color:#1A1A2E;border:1px solid #E5E7EB;box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.btn.resetfloat:hover{background:#F1F3F6}
+.btn.resetfloat::before{content:"↺  "}
+.btn.pubfloat{font-size:16px;padding:14px 22px;border-radius:999px;background:#113F7A;color:#fff;box-shadow:0 8px 24px rgba(17,63,122,.35)}
 .btn.pubfloat:hover{background:#0A2A57}
 .pubfloat::before{content:"🚀  "}
-@media (max-width:960px){.toast{bottom:80px}.btn.pubfloat{right:auto;left:14px;bottom:14px;font-size:15px;padding:12px 18px}}
+@media (max-width:960px){.toast{bottom:80px}.floatbar{right:auto;left:14px;bottom:14px;gap:6px}.btn.resetfloat{padding:11px 13px;font-size:14px}.btn.pubfloat{font-size:15px;padding:12px 18px}}
 .dlgcode{width:min(760px,94vw);max-height:90vh;overflow:auto;padding:24px 24px 18px;position:relative}
 .dlgcode .x-close{position:absolute;top:12px;right:12px;border:0;background:#F1F3F6;border-radius:50%;width:34px;height:34px;font-size:16px;cursor:pointer}
 .pub-ok{background:#e3efe7;color:#2e6b4d;font-weight:700;border-radius:10px;padding:10px 14px;margin:0 40px 14px 0}
+.startblock{border-color:#113F7A;background:#F5F8FC}
+.startblock .linkbtn{font-weight:700}
 .aicopy{width:100%;font-size:17px;padding:14px 18px;box-shadow:0 4px 14px rgba(194,65,12,.3)}
 .aicopy::before{content:"📋  "}
 </style>
@@ -158,6 +165,34 @@ dialog h3{margin:0 0 12px}
     <section class="block hidden" id="mineBlock">
       <h2 data-i="mine"></h2>
       <div id="mineList"></div>
+    </section>
+
+    <section class="block startblock" id="startBlock">
+      <h2 data-i="startH"></h2>
+      <p class="ai-lead" style="margin:0 0 10px"><span data-i="loginNeed"></span> <span id="startAcct"></span></p>
+      <label class="chk" style="margin:0"><input type="checkbox" id="cgu"> <span id="cguTxt"></span></label>
+    </section>
+
+    <section class="block" id="pubBlock">
+      <h2 data-i="pubH"></h2>
+      <div class="field">
+        <label for="wLang" data-i="widgetLang"></label>
+        <select id="wLang">
+          <option value="fr">Français</option><option value="en">English</option><option value="es">Español</option>
+          <option value="it">Italiano</option><option value="pt">Português</option><option value="de">Deutsch</option><option value="nl">Nederlands</option>
+        </select>
+      </div>
+      <label class="chk"><input type="checkbox" id="gal"> <span data-i="galOpt"></span></label>
+      <div class="field hidden" id="galUrlWrap" style="margin-left:24px">
+        <label for="galUrl" data-i="galUrl"></label>
+        <input type="url" id="galUrl" data-ph="galUrlPh">
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn primary" id="btnPub"></button>
+        <button class="btn ghost" id="btnNew" data-i="newMap"></button>
+      </div>
+
+      <button class="btn ghost hidden" id="btnShowCode" style="margin-top:12px" data-i="showCode"></button>
     </section>
 
     <section class="block aiblock">
@@ -189,23 +224,6 @@ dialog h3{margin:0 0 12px}
       <button class="add" id="addStep" data-i="addStep"></button>
     </section>
 
-    <section class="block" id="pubBlock">
-      <h2 data-i="pubH"></h2>
-      <div class="field">
-        <label for="wLang" data-i="widgetLang"></label>
-        <select id="wLang">
-          <option value="fr">Français</option><option value="en">English</option><option value="es">Español</option>
-          <option value="it">Italiano</option><option value="pt">Português</option><option value="de">Deutsch</option><option value="nl">Nederlands</option>
-        </select>
-      </div>
-      <label class="chk"><input type="checkbox" id="cgu"> <span id="cguTxt"></span></label>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn primary" id="btnPub"></button>
-        <button class="btn ghost" id="btnNew" data-i="newMap"></button>
-      </div>
-
-      <button class="btn ghost hidden" id="btnShowCode" style="margin-top:12px" data-i="showCode"></button>
-    </section>
   </div>
 
   <div class="sticky" id="previewCol">
@@ -218,7 +236,7 @@ dialog h3{margin:0 0 12px}
 </div>
 
 <button class="btn primary seeprev" id="seePrev" data-i="seePreview"></button>
-<button class="btn primary pubfloat" id="pubFloat"></button>
+<div class="floatbar"><button class="btn resetfloat" id="resetFloat" data-i="reset"></button><button class="btn primary pubfloat" id="pubFloat"></button></div>
 <div class="toast" id="toast"></div>
 
 <dialog id="dlgCode" class="dlgcode">
@@ -446,7 +464,7 @@ function noindex(){var m=document.createElement("meta");m.name="robots";m.conten
 /* OneRoadTrip : textes de la page creer-carte.html (7 langues) */
 window.CC_I18N = {
 fr:{
-  errCred:"Email ou mot de passe incorrect. Si vous avez créé votre compte avec Google, cliquez sur « Continuer avec Google ». Sinon, utilisez « Mot de passe oublié ».",errUsed:"Cet email a déjà un compte : connectez-vous.",errWeak:"Mot de passe trop court : 6 caractères minimum.",errMail:"Adresse email invalide.",errMany:"Trop d'essais. Attendez quelques minutes ou utilisez « Mot de passe oublié ».",showCode:"Afficher le code à copier",pubOk:"✓ Carte publiée. Il ne reste qu'à copier le code et le coller dans votre article.",opt:"Option",orTxt:"OU",manualH:"Créer ma carte moi-même",manualLead:"Donnez un titre, puis ajoutez vos étapes une par une ci-dessous.",aiMiss:"{n} lieu(x) à placer vous-même : choisissez-les dans la liste.",aiH:"Créer ma carte avec une IA",aiLead:"Gagnez du temps : une IA (ChatGPT, Claude, Gemini…) lit votre article et prépare la carte pour vous.",ai1:"1. Copiez ce texte et collez-le dans votre IA. Ajoutez à la suite le code HTML de votre article ou son adresse.",aiCopy:"Copier le texte pour l'IA",ai2:"2. Collez ici toute la réponse de l'IA, puis cliquez sur « Créer ma carte ».",aiPastePh:"Collez ici la réponse de l'IA",aiGo:"Créer ma carte",aiOk:"Carte créée avec {n} étapes. Vérifiez-les avant de publier.",aiErr:"Je ne trouve pas de carte dans ce texte. Collez toute la réponse de l'IA.",aiReplace:"Remplacer la carte en cours de création ?",aiGeo:"Placement des lieux sur la carte…",aiCopied:"Texte copié. Collez-le dans votre IA.",langName:"French",
+  startH:"Avant de commencer",loginNeed:"Une connexion (gratuite) est nécessaire pour enregistrer et publier vos cartes. Vous pouvez préparer votre carte avant de vous connecter.",reset:"Réinitialiser",galOpt:"Afficher aussi ma carte dans la galerie OneRoadTrip, avec un lien vers mon article (facultatif, modifiable à tout moment).",galUrl:"Adresse de votre article",galUrlPh:"https://monblog.com/mon-article",galNeedUrl:"Indiquez l'adresse de votre article pour la galerie, ou décochez la case.",errCred:"Email ou mot de passe incorrect. Si vous avez créé votre compte avec Google, cliquez sur « Continuer avec Google ». Sinon, utilisez « Mot de passe oublié ».",errUsed:"Cet email a déjà un compte : connectez-vous.",errWeak:"Mot de passe trop court : 6 caractères minimum.",errMail:"Adresse email invalide.",errMany:"Trop d'essais. Attendez quelques minutes ou utilisez « Mot de passe oublié ».",showCode:"Afficher le code à copier",pubOk:"✓ Carte publiée. Il ne reste qu'à copier le code et le coller dans votre article.",opt:"Option",orTxt:"OU",manualH:"Créer ma carte moi-même",manualLead:"Donnez un titre, puis ajoutez vos étapes une par une ci-dessous.",aiMiss:"{n} lieu(x) à placer vous-même : choisissez-les dans la liste.",aiH:"Créer ma carte avec une IA",aiLead:"Gagnez du temps : une IA (ChatGPT, Claude, Gemini…) lit votre article et prépare la carte pour vous.",ai1:"1. Copiez ce texte et collez-le dans votre IA. Ajoutez à la suite le code HTML de votre article ou son adresse.",aiCopy:"Copier le texte pour l'IA",ai2:"2. Collez ici toute la réponse de l'IA, puis cliquez sur « Créer ma carte ».",aiPastePh:"Collez ici la réponse de l'IA",aiGo:"Créer ma carte",aiOk:"Carte créée avec {n} étapes. Vérifiez-les avant de publier.",aiErr:"Je ne trouve pas de carte dans ce texte. Collez toute la réponse de l'IA.",aiReplace:"Remplacer la carte en cours de création ?",aiGeo:"Placement des lieux sur la carte…",aiCopied:"Texte copié. Collez-le dans votre IA.",langName:"French",
   docTitle:"Créez votre carte de voyage gratuite pour votre blog | OneRoadTrip",
   kicker:"OneRoadTrip · Carte pour blog",
   h1:"Créez votre carte de voyage interactive et intégrez-la dans votre article",
@@ -482,7 +500,7 @@ fr:{
   authUnavail:"La connexion est indisponible pour le moment."
 },
 en:{
-  errCred:"Wrong email or password. If you created your account with Google, click “Continue with Google”. Otherwise use “Forgot password”.",errUsed:"This email already has an account: sign in.",errWeak:"Password too short: at least 6 characters.",errMail:"Invalid email address.",errMany:"Too many attempts. Wait a few minutes or use “Forgot password”.",showCode:"Show the code to copy",pubOk:"✓ Map published. Now copy the code and paste it into your post.",opt:"Option",orTxt:"OR",manualH:"Create my map myself",manualLead:"Give it a title, then add your stops one by one below.",aiMiss:"{n} place(s) to locate yourself: pick them from the list.",aiH:"Create my map with AI",aiLead:"Save time: an AI (ChatGPT, Claude, Gemini…) reads your post and prepares the map for you.",ai1:"1. Copy this text and paste it into your AI. Then add your post's HTML code or its web address.",aiCopy:"Copy the text for the AI",ai2:"2. Paste the AI's full answer here, then click “Create my map”.",aiPastePh:"Paste the AI's answer here",aiGo:"Create my map",aiOk:"Map created with {n} stops. Check them before publishing.",aiErr:"I can't find a map in this text. Paste the AI's full answer.",aiReplace:"Replace the map you are creating?",aiGeo:"Placing the places on the map…",aiCopied:"Text copied. Paste it into your AI.",langName:"English",
+  startH:"Before you start",loginNeed:"A free account is needed to save and publish your maps. You can prepare your map before signing in.",reset:"Reset",galOpt:"Also show my map in the OneRoadTrip gallery, with a link to my post (optional, can be changed at any time).",galUrl:"Address of your post",galUrlPh:"https://myblog.com/my-post",galNeedUrl:"Enter the address of your post for the gallery, or untick the box.",errCred:"Wrong email or password. If you created your account with Google, click “Continue with Google”. Otherwise use “Forgot password”.",errUsed:"This email already has an account: sign in.",errWeak:"Password too short: at least 6 characters.",errMail:"Invalid email address.",errMany:"Too many attempts. Wait a few minutes or use “Forgot password”.",showCode:"Show the code to copy",pubOk:"✓ Map published. Now copy the code and paste it into your post.",opt:"Option",orTxt:"OR",manualH:"Create my map myself",manualLead:"Give it a title, then add your stops one by one below.",aiMiss:"{n} place(s) to locate yourself: pick them from the list.",aiH:"Create my map with AI",aiLead:"Save time: an AI (ChatGPT, Claude, Gemini…) reads your post and prepares the map for you.",ai1:"1. Copy this text and paste it into your AI. Then add your post's HTML code or its web address.",aiCopy:"Copy the text for the AI",ai2:"2. Paste the AI's full answer here, then click “Create my map”.",aiPastePh:"Paste the AI's answer here",aiGo:"Create my map",aiOk:"Map created with {n} stops. Check them before publishing.",aiErr:"I can't find a map in this text. Paste the AI's full answer.",aiReplace:"Replace the map you are creating?",aiGeo:"Placing the places on the map…",aiCopied:"Text copied. Paste it into your AI.",langName:"English",
   docTitle:"Create a free interactive travel map for your blog | OneRoadTrip",
   kicker:"OneRoadTrip · Map for blogs",
   h1:"Create your interactive travel map and embed it in your post",
@@ -518,7 +536,7 @@ en:{
   authUnavail:"Sign-in is unavailable at the moment."
 },
 es:{
-  errCred:"Email o contraseña incorrectos. Si creaste tu cuenta con Google, haz clic en «Continuar con Google». Si no, usa «He olvidado mi contraseña».",errUsed:"Este email ya tiene una cuenta: inicia sesión.",errWeak:"Contraseña demasiado corta: mínimo 6 caracteres.",errMail:"Dirección de email no válida.",errMany:"Demasiados intentos. Espera unos minutos o usa «He olvidado mi contraseña».",showCode:"Mostrar el código para copiar",pubOk:"✓ Mapa publicado. Solo queda copiar el código y pegarlo en tu artículo.",opt:"Opción",orTxt:"O",manualH:"Crear mi mapa yo mismo",manualLead:"Ponle un título y añade tus etapas una a una aquí debajo.",aiMiss:"{n} lugar(es) que debes colocar tú: elígelos de la lista.",aiH:"Crear mi mapa con una IA",aiLead:"Ahorra tiempo: una IA (ChatGPT, Claude, Gemini…) lee tu artículo y prepara el mapa por ti.",ai1:"1. Copia este texto y pégalo en tu IA. Añade a continuación el código HTML de tu artículo o su dirección.",aiCopy:"Copiar el texto para la IA",ai2:"2. Pega aquí toda la respuesta de la IA y haz clic en «Crear mi mapa».",aiPastePh:"Pega aquí la respuesta de la IA",aiGo:"Crear mi mapa",aiOk:"Mapa creado con {n} etapas. Revísalas antes de publicar.",aiErr:"No encuentro ningún mapa en este texto. Pega toda la respuesta de la IA.",aiReplace:"¿Reemplazar el mapa que estás creando?",aiGeo:"Colocando los lugares en el mapa…",aiCopied:"Texto copiado. Pégalo en tu IA.",langName:"Spanish",
+  startH:"Antes de empezar",loginNeed:"Se necesita una cuenta (gratuita) para guardar y publicar tus mapas. Puedes preparar tu mapa antes de iniciar sesión.",reset:"Reiniciar",galOpt:"Mostrar también mi mapa en la galería de OneRoadTrip, con un enlace a mi artículo (opcional, modificable en cualquier momento).",galUrl:"Dirección de tu artículo",galUrlPh:"https://miblog.com/mi-articulo",galNeedUrl:"Indica la dirección de tu artículo para la galería o desmarca la casilla.",errCred:"Email o contraseña incorrectos. Si creaste tu cuenta con Google, haz clic en «Continuar con Google». Si no, usa «He olvidado mi contraseña».",errUsed:"Este email ya tiene una cuenta: inicia sesión.",errWeak:"Contraseña demasiado corta: mínimo 6 caracteres.",errMail:"Dirección de email no válida.",errMany:"Demasiados intentos. Espera unos minutos o usa «He olvidado mi contraseña».",showCode:"Mostrar el código para copiar",pubOk:"✓ Mapa publicado. Solo queda copiar el código y pegarlo en tu artículo.",opt:"Opción",orTxt:"O",manualH:"Crear mi mapa yo mismo",manualLead:"Ponle un título y añade tus etapas una a una aquí debajo.",aiMiss:"{n} lugar(es) que debes colocar tú: elígelos de la lista.",aiH:"Crear mi mapa con una IA",aiLead:"Ahorra tiempo: una IA (ChatGPT, Claude, Gemini…) lee tu artículo y prepara el mapa por ti.",ai1:"1. Copia este texto y pégalo en tu IA. Añade a continuación el código HTML de tu artículo o su dirección.",aiCopy:"Copiar el texto para la IA",ai2:"2. Pega aquí toda la respuesta de la IA y haz clic en «Crear mi mapa».",aiPastePh:"Pega aquí la respuesta de la IA",aiGo:"Crear mi mapa",aiOk:"Mapa creado con {n} etapas. Revísalas antes de publicar.",aiErr:"No encuentro ningún mapa en este texto. Pega toda la respuesta de la IA.",aiReplace:"¿Reemplazar el mapa que estás creando?",aiGeo:"Colocando los lugares en el mapa…",aiCopied:"Texto copiado. Pégalo en tu IA.",langName:"Spanish",
   docTitle:"Crea gratis tu mapa de viaje interactivo para tu blog | OneRoadTrip",
   kicker:"OneRoadTrip · Mapa para blogs",
   h1:"Crea tu mapa de viaje interactivo e intégralo en tu artículo",
@@ -554,7 +572,7 @@ es:{
   authUnavail:"El inicio de sesión no está disponible en este momento."
 },
 it:{
-  errCred:"Email o password errati. Se hai creato l'account con Google, clicca su «Continua con Google». Altrimenti usa «Password dimenticata».",errUsed:"Questa email ha già un account: accedi.",errWeak:"Password troppo corta: almeno 6 caratteri.",errMail:"Indirizzo email non valido.",errMany:"Troppi tentativi. Attendi qualche minuto o usa «Password dimenticata».",showCode:"Mostra il codice da copiare",pubOk:"✓ Mappa pubblicata. Ora copia il codice e incollalo nel tuo articolo.",opt:"Opzione",orTxt:"OPPURE",manualH:"Crea la mappa da solo",manualLead:"Dai un titolo, poi aggiungi le tappe una per una qui sotto.",aiMiss:"{n} luogo/luoghi da posizionare tu: sceglili dall'elenco.",aiH:"Crea la mia mappa con un'IA",aiLead:"Risparmia tempo: un'IA (ChatGPT, Claude, Gemini…) legge il tuo articolo e prepara la mappa per te.",ai1:"1. Copia questo testo e incollalo nella tua IA. Aggiungi poi il codice HTML del tuo articolo o il suo indirizzo.",aiCopy:"Copia il testo per l'IA",ai2:"2. Incolla qui tutta la risposta dell'IA, poi clicca su «Crea la mia mappa».",aiPastePh:"Incolla qui la risposta dell'IA",aiGo:"Crea la mia mappa",aiOk:"Mappa creata con {n} tappe. Controllale prima di pubblicare.",aiErr:"Non trovo nessuna mappa in questo testo. Incolla tutta la risposta dell'IA.",aiReplace:"Sostituire la mappa in corso?",aiGeo:"Posizionamento dei luoghi sulla mappa…",aiCopied:"Testo copiato. Incollalo nella tua IA.",langName:"Italian",
+  startH:"Prima di iniziare",loginNeed:"Serve un account (gratuito) per salvare e pubblicare le tue mappe. Puoi preparare la mappa prima di accedere.",reset:"Azzera",galOpt:"Mostra la mia mappa anche nella galleria di OneRoadTrip, con un link al mio articolo (facoltativo, modificabile in qualsiasi momento).",galUrl:"Indirizzo del tuo articolo",galUrlPh:"https://mioblog.com/mio-articolo",galNeedUrl:"Indica l'indirizzo del tuo articolo per la galleria, oppure togli la spunta.",errCred:"Email o password errati. Se hai creato l'account con Google, clicca su «Continua con Google». Altrimenti usa «Password dimenticata».",errUsed:"Questa email ha già un account: accedi.",errWeak:"Password troppo corta: almeno 6 caratteri.",errMail:"Indirizzo email non valido.",errMany:"Troppi tentativi. Attendi qualche minuto o usa «Password dimenticata».",showCode:"Mostra il codice da copiare",pubOk:"✓ Mappa pubblicata. Ora copia il codice e incollalo nel tuo articolo.",opt:"Opzione",orTxt:"OPPURE",manualH:"Crea la mappa da solo",manualLead:"Dai un titolo, poi aggiungi le tappe una per una qui sotto.",aiMiss:"{n} luogo/luoghi da posizionare tu: sceglili dall'elenco.",aiH:"Crea la mia mappa con un'IA",aiLead:"Risparmia tempo: un'IA (ChatGPT, Claude, Gemini…) legge il tuo articolo e prepara la mappa per te.",ai1:"1. Copia questo testo e incollalo nella tua IA. Aggiungi poi il codice HTML del tuo articolo o il suo indirizzo.",aiCopy:"Copia il testo per l'IA",ai2:"2. Incolla qui tutta la risposta dell'IA, poi clicca su «Crea la mia mappa».",aiPastePh:"Incolla qui la risposta dell'IA",aiGo:"Crea la mia mappa",aiOk:"Mappa creata con {n} tappe. Controllale prima di pubblicare.",aiErr:"Non trovo nessuna mappa in questo testo. Incolla tutta la risposta dell'IA.",aiReplace:"Sostituire la mappa in corso?",aiGeo:"Posizionamento dei luoghi sulla mappa…",aiCopied:"Testo copiato. Incollalo nella tua IA.",langName:"Italian",
   docTitle:"Crea gratis la tua mappa di viaggio interattiva per il blog | OneRoadTrip",
   kicker:"OneRoadTrip · Mappa per blog",
   h1:"Crea la tua mappa di viaggio interattiva e inseriscila nel tuo articolo",
@@ -590,7 +608,7 @@ it:{
   authUnavail:"L'accesso non è disponibile al momento."
 },
 pt:{
-  errCred:"Email ou palavra-passe incorretos. Se criou a conta com o Google, clique em «Continuar com Google». Caso contrário, use «Esqueci-me da palavra-passe».",errUsed:"Este email já tem conta: entre.",errWeak:"Palavra-passe demasiado curta: mínimo 6 caracteres.",errMail:"Endereço de email inválido.",errMany:"Demasiadas tentativas. Aguarde alguns minutos ou use «Esqueci-me da palavra-passe».",showCode:"Mostrar o código para copiar",pubOk:"✓ Mapa publicado. Agora copie o código e cole-o no seu artigo.",opt:"Opção",orTxt:"OU",manualH:"Criar o meu mapa eu mesmo",manualLead:"Dê um título e adicione as suas etapas uma a uma abaixo.",aiMiss:"{n} local(is) para colocar por si: escolha-os na lista.",aiH:"Criar o meu mapa com uma IA",aiLead:"Poupe tempo: uma IA (ChatGPT, Claude, Gemini…) lê o seu artigo e prepara o mapa por si.",ai1:"1. Copie este texto e cole-o na sua IA. Acrescente a seguir o código HTML do seu artigo ou o seu endereço.",aiCopy:"Copiar o texto para a IA",ai2:"2. Cole aqui toda a resposta da IA e clique em «Criar o meu mapa».",aiPastePh:"Cole aqui a resposta da IA",aiGo:"Criar o meu mapa",aiOk:"Mapa criado com {n} etapas. Verifique-as antes de publicar.",aiErr:"Não encontro nenhum mapa neste texto. Cole toda a resposta da IA.",aiReplace:"Substituir o mapa em criação?",aiGeo:"A colocar os locais no mapa…",aiCopied:"Texto copiado. Cole-o na sua IA.",langName:"Portuguese",
+  startH:"Antes de começar",loginNeed:"É necessária uma conta (gratuita) para guardar e publicar os seus mapas. Pode preparar o mapa antes de entrar.",reset:"Reiniciar",galOpt:"Mostrar também o meu mapa na galeria da OneRoadTrip, com um link para o meu artigo (opcional, pode ser alterado a qualquer momento).",galUrl:"Endereço do seu artigo",galUrlPh:"https://meublog.com/meu-artigo",galNeedUrl:"Indique o endereço do seu artigo para a galeria, ou desmarque a caixa.",errCred:"Email ou palavra-passe incorretos. Se criou a conta com o Google, clique em «Continuar com Google». Caso contrário, use «Esqueci-me da palavra-passe».",errUsed:"Este email já tem conta: entre.",errWeak:"Palavra-passe demasiado curta: mínimo 6 caracteres.",errMail:"Endereço de email inválido.",errMany:"Demasiadas tentativas. Aguarde alguns minutos ou use «Esqueci-me da palavra-passe».",showCode:"Mostrar o código para copiar",pubOk:"✓ Mapa publicado. Agora copie o código e cole-o no seu artigo.",opt:"Opção",orTxt:"OU",manualH:"Criar o meu mapa eu mesmo",manualLead:"Dê um título e adicione as suas etapas uma a uma abaixo.",aiMiss:"{n} local(is) para colocar por si: escolha-os na lista.",aiH:"Criar o meu mapa com uma IA",aiLead:"Poupe tempo: uma IA (ChatGPT, Claude, Gemini…) lê o seu artigo e prepara o mapa por si.",ai1:"1. Copie este texto e cole-o na sua IA. Acrescente a seguir o código HTML do seu artigo ou o seu endereço.",aiCopy:"Copiar o texto para a IA",ai2:"2. Cole aqui toda a resposta da IA e clique em «Criar o meu mapa».",aiPastePh:"Cole aqui a resposta da IA",aiGo:"Criar o meu mapa",aiOk:"Mapa criado com {n} etapas. Verifique-as antes de publicar.",aiErr:"Não encontro nenhum mapa neste texto. Cole toda a resposta da IA.",aiReplace:"Substituir o mapa em criação?",aiGeo:"A colocar os locais no mapa…",aiCopied:"Texto copiado. Cole-o na sua IA.",langName:"Portuguese",
   docTitle:"Crie gratuitamente o seu mapa de viagem interativo para o blog | OneRoadTrip",
   kicker:"OneRoadTrip · Mapa para blogs",
   h1:"Crie o seu mapa de viagem interativo e integre-o no seu artigo",
@@ -626,7 +644,7 @@ pt:{
   authUnavail:"A ligação à conta está indisponível de momento."
 },
 de:{
-  errCred:"E-Mail oder Passwort falsch. Wenn du dein Konto mit Google erstellt hast, klicke auf „Weiter mit Google“. Sonst nutze „Passwort vergessen“.",errUsed:"Für diese E-Mail gibt es schon ein Konto: melde dich an.",errWeak:"Passwort zu kurz: mindestens 6 Zeichen.",errMail:"Ungültige E-Mail-Adresse.",errMany:"Zu viele Versuche. Warte ein paar Minuten oder nutze „Passwort vergessen“.",showCode:"Code zum Kopieren anzeigen",pubOk:"✓ Karte veröffentlicht. Kopiere jetzt den Code und füge ihn in deinen Artikel ein.",opt:"Option",orTxt:"ODER",manualH:"Karte selbst erstellen",manualLead:"Gib einen Titel ein und füge darunter deine Etappen nacheinander hinzu.",aiMiss:"{n} Ort(e) musst du selbst setzen: wähle sie aus der Liste.",aiH:"Meine Karte mit einer KI erstellen",aiLead:"Spare Zeit: Eine KI (ChatGPT, Claude, Gemini…) liest deinen Artikel und bereitet die Karte für dich vor.",ai1:"1. Kopiere diesen Text und füge ihn in deine KI ein. Füge danach den HTML-Code deines Artikels oder seine Adresse hinzu.",aiCopy:"Text für die KI kopieren",ai2:"2. Füge hier die komplette Antwort der KI ein und klicke auf „Meine Karte erstellen“.",aiPastePh:"Antwort der KI hier einfügen",aiGo:"Meine Karte erstellen",aiOk:"Karte mit {n} Etappen erstellt. Prüfe sie vor dem Veröffentlichen.",aiErr:"In diesem Text finde ich keine Karte. Füge die komplette Antwort der KI ein.",aiReplace:"Die Karte in Bearbeitung ersetzen?",aiGeo:"Orte werden auf der Karte gesetzt…",aiCopied:"Text kopiert. Füge ihn in deine KI ein.",langName:"German",
+  startH:"Bevor du loslegst",loginNeed:"Zum Speichern und Veröffentlichen deiner Karten brauchst du ein (kostenloses) Konto. Du kannst deine Karte schon vor der Anmeldung vorbereiten.",reset:"Zurücksetzen",galOpt:"Meine Karte auch in der OneRoadTrip-Galerie zeigen, mit einem Link zu meinem Artikel (freiwillig, jederzeit änderbar).",galUrl:"Adresse deines Artikels",galUrlPh:"https://meinblog.de/mein-artikel",galNeedUrl:"Gib die Adresse deines Artikels für die Galerie ein oder entferne das Häkchen.",errCred:"E-Mail oder Passwort falsch. Wenn du dein Konto mit Google erstellt hast, klicke auf „Weiter mit Google“. Sonst nutze „Passwort vergessen“.",errUsed:"Für diese E-Mail gibt es schon ein Konto: melde dich an.",errWeak:"Passwort zu kurz: mindestens 6 Zeichen.",errMail:"Ungültige E-Mail-Adresse.",errMany:"Zu viele Versuche. Warte ein paar Minuten oder nutze „Passwort vergessen“.",showCode:"Code zum Kopieren anzeigen",pubOk:"✓ Karte veröffentlicht. Kopiere jetzt den Code und füge ihn in deinen Artikel ein.",opt:"Option",orTxt:"ODER",manualH:"Karte selbst erstellen",manualLead:"Gib einen Titel ein und füge darunter deine Etappen nacheinander hinzu.",aiMiss:"{n} Ort(e) musst du selbst setzen: wähle sie aus der Liste.",aiH:"Meine Karte mit einer KI erstellen",aiLead:"Spare Zeit: Eine KI (ChatGPT, Claude, Gemini…) liest deinen Artikel und bereitet die Karte für dich vor.",ai1:"1. Kopiere diesen Text und füge ihn in deine KI ein. Füge danach den HTML-Code deines Artikels oder seine Adresse hinzu.",aiCopy:"Text für die KI kopieren",ai2:"2. Füge hier die komplette Antwort der KI ein und klicke auf „Meine Karte erstellen“.",aiPastePh:"Antwort der KI hier einfügen",aiGo:"Meine Karte erstellen",aiOk:"Karte mit {n} Etappen erstellt. Prüfe sie vor dem Veröffentlichen.",aiErr:"In diesem Text finde ich keine Karte. Füge die komplette Antwort der KI ein.",aiReplace:"Die Karte in Bearbeitung ersetzen?",aiGeo:"Orte werden auf der Karte gesetzt…",aiCopied:"Text kopiert. Füge ihn in deine KI ein.",langName:"German",
   docTitle:"Erstelle kostenlos deine interaktive Reisekarte für deinen Blog | OneRoadTrip",
   kicker:"OneRoadTrip · Karte für Blogs",
   h1:"Erstelle deine interaktive Reisekarte und binde sie in deinen Artikel ein",
@@ -662,7 +680,7 @@ de:{
   authUnavail:"Die Anmeldung ist gerade nicht verfügbar."
 },
 nl:{
-  errCred:"Onjuist e-mailadres of wachtwoord. Heb je je account met Google gemaakt, klik dan op ‘Doorgaan met Google’. Anders gebruik je ‘Wachtwoord vergeten’.",errUsed:"Dit e-mailadres heeft al een account: log in.",errWeak:"Wachtwoord te kort: minimaal 6 tekens.",errMail:"Ongeldig e-mailadres.",errMany:"Te veel pogingen. Wacht een paar minuten of gebruik ‘Wachtwoord vergeten’.",showCode:"Code om te kopiëren tonen",pubOk:"✓ Kaart gepubliceerd. Kopieer nu de code en plak hem in je artikel.",opt:"Optie",orTxt:"OF",manualH:"Zelf mijn kaart maken",manualLead:"Geef een titel en voeg hieronder je etappes een voor een toe.",aiMiss:"{n} plaats(en) zelf plaatsen: kies ze uit de lijst.",aiH:"Mijn kaart maken met AI",aiLead:"Bespaar tijd: een AI (ChatGPT, Claude, Gemini…) leest je artikel en maakt de kaart voor je klaar.",ai1:"1. Kopieer deze tekst en plak hem in je AI. Voeg daarna de HTML-code van je artikel of het webadres toe.",aiCopy:"Tekst voor de AI kopiëren",ai2:"2. Plak hier het volledige antwoord van de AI en klik op ‘Mijn kaart maken’.",aiPastePh:"Plak hier het antwoord van de AI",aiGo:"Mijn kaart maken",aiOk:"Kaart gemaakt met {n} etappes. Controleer ze voor je publiceert.",aiErr:"Ik vind geen kaart in deze tekst. Plak het volledige antwoord van de AI.",aiReplace:"De kaart in bewerking vervangen?",aiGeo:"Plaatsen op de kaart zetten…",aiCopied:"Tekst gekopieerd. Plak hem in je AI.",langName:"Dutch",
+  startH:"Voordat je begint",loginNeed:"Om je kaarten op te slaan en te publiceren heb je een (gratis) account nodig. Je kunt je kaart al voorbereiden voordat je inlogt.",reset:"Opnieuw",galOpt:"Mijn kaart ook tonen in de OneRoadTrip-galerij, met een link naar mijn artikel (optioneel, altijd te wijzigen).",galUrl:"Adres van je artikel",galUrlPh:"https://mijnblog.nl/mijn-artikel",galNeedUrl:"Vul het adres van je artikel in voor de galerij, of vink het vakje uit.",errCred:"Onjuist e-mailadres of wachtwoord. Heb je je account met Google gemaakt, klik dan op ‘Doorgaan met Google’. Anders gebruik je ‘Wachtwoord vergeten’.",errUsed:"Dit e-mailadres heeft al een account: log in.",errWeak:"Wachtwoord te kort: minimaal 6 tekens.",errMail:"Ongeldig e-mailadres.",errMany:"Te veel pogingen. Wacht een paar minuten of gebruik ‘Wachtwoord vergeten’.",showCode:"Code om te kopiëren tonen",pubOk:"✓ Kaart gepubliceerd. Kopieer nu de code en plak hem in je artikel.",opt:"Optie",orTxt:"OF",manualH:"Zelf mijn kaart maken",manualLead:"Geef een titel en voeg hieronder je etappes een voor een toe.",aiMiss:"{n} plaats(en) zelf plaatsen: kies ze uit de lijst.",aiH:"Mijn kaart maken met AI",aiLead:"Bespaar tijd: een AI (ChatGPT, Claude, Gemini…) leest je artikel en maakt de kaart voor je klaar.",ai1:"1. Kopieer deze tekst en plak hem in je AI. Voeg daarna de HTML-code van je artikel of het webadres toe.",aiCopy:"Tekst voor de AI kopiëren",ai2:"2. Plak hier het volledige antwoord van de AI en klik op ‘Mijn kaart maken’.",aiPastePh:"Plak hier het antwoord van de AI",aiGo:"Mijn kaart maken",aiOk:"Kaart gemaakt met {n} etappes. Controleer ze voor je publiceert.",aiErr:"Ik vind geen kaart in deze tekst. Plak het volledige antwoord van de AI.",aiReplace:"De kaart in bewerking vervangen?",aiGeo:"Plaatsen op de kaart zetten…",aiCopied:"Tekst gekopieerd. Plak hem in je AI.",langName:"Dutch",
   docTitle:"Maak gratis je interactieve reiskaart voor je blog | OneRoadTrip",
   kicker:"OneRoadTrip · Kaart voor blogs",
   h1:"Maak je interactieve reiskaart en zet hem in je artikel",
@@ -755,7 +773,7 @@ function setLang(l){
 
 /* ---------- État ---------- */
 function blankStep(){return {name:"",lat:null,lon:null,text:"",photos:[],hotel:{name:"",url:""},mode:"car"};}
-var state={id:null,title:"",wlang:null,steps:[blankStep()]};
+var state={id:null,title:"",wlang:null,gallery:false,articleUrl:"",pubUrl:"",steps:[blankStep()]};
 var legs={}; /* cache des trajets calculés */
 function saveDraft(){try{localStorage.setItem(DRAFT_KEY,JSON.stringify({state:state,legs:legs}));}catch(e){}}
 function loadDraft(){
@@ -967,11 +985,18 @@ function initFirebase(){
     firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function(){});
     _db=firebase.firestore();
     try{_st=firebase.app().storage("gs://oneroadtrip-prod.firebasestorage.app");}catch(e){try{_st=firebase.storage();}catch(e2){}}
-    firebase.auth().onAuthStateChanged(function(u){fbUser=u;updateAccountUI();updatePubBtn();loadMine();});
+    firebase.auth().onAuthStateChanged(function(u){fbUser=u;updateAccountUI();updatePubBtn();loadMine();
+      if(u&&u.email&&_db){_db.collection("cartes_owners").doc(u.uid).set({email:u.email,name:u.displayName||"",updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true}).catch(function(){});}
+    });
     return true;
   }catch(e){console.warn("[CARTE] Firebase:",e&&e.message);return false;}
 }
-function updateAccountUI(){
+function updateStartAcct(){
+  var el=$("#startAcct");if(!el)return;el.innerHTML="";
+  if(fbUser){var b=document.createElement("b");b.textContent="✓ "+(fbUser.email||fbUser.displayName||"");b.style.color="#2e6b4d";el.appendChild(b);}
+  else{var a=document.createElement("button");a.className="linkbtn";a.textContent=d().signIn+" →";a.addEventListener("click",openAuth);el.appendChild(a);}
+}
+function updateAccountUI(){updateStartAcct();
   var el=$("#acct");el.innerHTML="";var D=d();
   if(fbUser){
     var em=document.createElement("span");em.className="acct-email";em.textContent=(fbUser.email||fbUser.displayName||"")+" ";
@@ -1036,9 +1061,10 @@ function genId(){
   return base+"-"+suf;
 }
 function updatePubBtn(){var t=state.id?d().update:d().publish;$("#btnPub").textContent=t;var f=$("#pubFloat");if(f){f.textContent=t;f.disabled=$("#btnPub").disabled;}}
+$("#resetFloat").addEventListener("click",function(){$("#btnNew").click();});
 $("#pubFloat").addEventListener("click",function(){
   /* Bouton flottant : publie directement si tout est prêt, sinon amène à la case des conditions */
-  if(placedSteps().length&&fbUser&&!$("#cgu").checked){$("#pubBlock").scrollIntoView({behavior:"smooth",block:"center"});$("#cgu").focus();toast(d().needCgu,"err");return;}
+  if(placedSteps().length&&fbUser&&!$("#cgu").checked){$("#startBlock").scrollIntoView({behavior:"smooth",block:"center"});$("#cgu").focus();toast(d().needCgu,"err");return;}
   $("#btnPub").click();
 });
 $("#btnPub").addEventListener("click",function(){
@@ -1047,22 +1073,26 @@ $("#btnPub").addEventListener("click",function(){
   if(!fbReady()){toast(D.authUnavail,"err");return;}
   if(!fbUser){toast(D.loginToPublish,"err");openAuth();return;}
   if(!$("#cgu").checked){toast(D.needCgu,"err");return;}
+  if(state.gallery&&!safeUrl(state.articleUrl)){toast(D.galNeedUrl,"err");$("#galUrl").focus();return;}
   var btn=$("#btnPub");btn.disabled=true;btn.textContent=D.publishing;$("#pubFloat").disabled=true;$("#pubFloat").textContent=D.publishing;
   refreshLegs().then(function(){
     var data=buildData(),wl=$("#wLang").value||LANG,ts=firebase.firestore.FieldValue.serverTimestamp();
     var isNew=!state.id;if(isNew)state.id=genId();
+    var galOn=!!state.gallery,galUrl=galOn?safeUrl(state.articleUrl):"";
+    /* Galerie : la validation de l'admin tombe si le blogueur décoche la case ou change l'adresse de son article */
+    function galUpd(o){return o;}
     var ref=_db.collection(COL).doc(state.id);
     var p=isNew
-      ? ref.set({owner:fbUser.uid,status:"active",title:data.title,lang:wl,steps:data.steps.length,data:JSON.stringify(data),cguAccepted:true,cguVersion:CGU_VERSION,createdAt:ts,updatedAt:ts})
-      : ref.update({title:data.title,lang:wl,steps:data.steps.length,data:JSON.stringify(data),cguAccepted:true,cguVersion:CGU_VERSION,updatedAt:ts});
+      ? ref.set({owner:fbUser.uid,status:"active",title:data.title,lang:wl,steps:data.steps.length,data:JSON.stringify(data),cguAccepted:true,cguVersion:CGU_VERSION,gallery:galOn,articleUrl:galUrl,createdAt:ts,updatedAt:ts})
+      : ref.update(galUpd({title:data.title,lang:wl,steps:data.steps.length,data:JSON.stringify(data),cguAccepted:true,cguVersion:CGU_VERSION,gallery:galOn,articleUrl:galUrl,updatedAt:ts}));
     return p.then(function(){
-      state.wlang=wl;saveDraft();toast(isNew?D.published:D.updated,"ok");buildCode();openCode();loadMine();
+      state.wlang=wl;state.pubUrl=galUrl;saveDraft();toast(isNew?D.published:D.updated,"ok");buildCode();openCode();loadMine();
     }).catch(function(e){if(isNew)state.id=null;console.error(e);toast(D.errPub+" "+(e&&e.code||""),"err");});
   }).then(function(){btn.disabled=false;updatePubBtn();});
 });
 $("#btnNew").addEventListener("click",function(){
   if(!confirm(d().newConfirm))return;
-  state={id:null,title:"",wlang:null,steps:[blankStep()]};legs={};saveDraft();
+  state={id:null,title:"",wlang:null,gallery:false,articleUrl:"",pubUrl:"",steps:[blankStep()]};legs={};saveDraft();paintGal();
   $("#mapTitle").value="";$("#cgu").checked=false;$("#btnShowCode").classList.add("hidden");$("#wLang").value=LANG;
   renderSteps();updatePubBtn();pushPreview();window.scrollTo({top:0,behavior:"smooth"});
 });
@@ -1205,7 +1235,8 @@ function buildCode(){
   var src=SITE+"/creer-carte.html?id="+state.id+"&lang="+wl;
   var title=(state.title||"OneRoadTrip").replace(/"/g,"&quot;");
   var home=SITE+"/"+(wl==="en"?"":"index-"+wl+".html");
-  $("#code").value='<iframe src="'+src+'" width="100%" height="'+height+'" style="border:0;max-width:100%;border-radius:12px" loading="lazy" title="'+title+'" allowfullscreen></iframe>';
+  $("#code").value='<iframe src="'+src+'" width="100%" height="'+height+'" style="border:0;max-width:100%;border-radius:12px" loading="lazy" title="'+title+'" allowfullscreen></iframe>\n'+
+    '<p style="font-size:13px;margin:4px 0 0;text-align:right">'+W.pw+' <a href="'+home+'">OneRoadTrip.com</a></p>';
   $("#openLink").href=src;
 }
 $("#sizes").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;height=+b.dataset.h;$$("#sizes button").forEach(function(x){x.classList.toggle("on",x===b);});buildCode();});
@@ -1240,7 +1271,7 @@ $("#mineList").addEventListener("click",function(e){
   var b=e.target.closest("button");if(!b)return;var m=mine[+b.dataset.k];if(!m)return;
   if(b.dataset.a==="edit"){
     var dt;try{dt=JSON.parse(m.data);}catch(err){return;}
-    state={id:m.id,title:dt.title||"",wlang:m.lang||LANG,steps:[]};legs={};
+    state={id:m.id,title:dt.title||"",wlang:m.lang||LANG,gallery:!!m.gallery,articleUrl:m.articleUrl||"",pubUrl:m.articleUrl||"",steps:[]};legs={};
     (dt.steps||[]).forEach(function(s,i){
       var mode=i>0&&dt.legs[i-1]?dt.legs[i-1].mode:"car";
       var st={name:s.name,lat:s.lat,lon:s.lon,text:s.text||"",photos:s.photos||[],hotel:s.hotel||{name:"",url:""},mode:mode};
@@ -1248,7 +1279,7 @@ $("#mineList").addEventListener("click",function(e){
       state.steps.push(st);
     });
     if(!state.steps.length)state.steps.push(blankStep());
-    $("#mapTitle").value=state.title;$("#wLang").value=state.wlang;$("#cgu").checked=true;
+    $("#mapTitle").value=state.title;$("#wLang").value=state.wlang;$("#cgu").checked=true;paintGal();
     renderSteps();updatePubBtn();saveDraft();buildCode();$("#btnShowCode").classList.remove("hidden");loadPreview();
     window.scrollTo({top:$("#mapTitle").getBoundingClientRect().top+scrollY-80,behavior:"smooth"});
   } else if(b.dataset.a==="del"){
@@ -1267,6 +1298,10 @@ loadDraft();
 $("#mapTitle").value=state.title||"";
 $("#wLang").value=state.wlang||LANG;
 if(state.id){$("#cgu").checked=true;}
+function paintGal(){$("#gal").checked=!!state.gallery;$("#galUrl").value=state.articleUrl||"";$("#galUrlWrap").classList.toggle("hidden",!state.gallery);}
+$("#gal").addEventListener("change",function(){state.gallery=$("#gal").checked;paintGal();saveDraft();if(state.gallery)$("#galUrl").focus();});
+$("#galUrl").addEventListener("input",function(){state.articleUrl=$("#galUrl").value.trim();saveDraft();});
+paintGal();
 setLang(LANG);
 if(state.id){buildCode();$("#btnShowCode").classList.remove("hidden");}
 (window.__ort_ready||Promise.resolve()).then(function(){initFirebase();});
@@ -1318,6 +1353,22 @@ $("msg").textContent=D.loading;
 $("btnList").textContent="☰ "+D.list;
 
 /* ---------- Suivi : affichages par blog et clics sur la mention ---------- */
+/* Galerie : preuve que la carte est bien affichée sur le site de l'article proposé.
+   Écrite au plus une fois par jour et par navigateur, seulement si le blog = le site de l'article. */
+function proveOnSite(f){
+  try{
+    if(PREVIEW||!ID||!(f.gallery&&f.gallery.booleanValue))return;
+    var art=(f.articleUrl&&f.articleUrl.stringValue)||"",ah=new URL(art).hostname.replace(/^www\./,"").toLowerCase();
+    var bh=blogHost().toLowerCase();if(!ah||bh!==ah)return;
+    var key="ort_seen_"+ID,now=Date.now();
+    try{var last=+localStorage.getItem(key)||0;if(now-last<864e5)return;localStorage.setItem(key,String(now));}catch(e){}
+    var docId=ID+"__"+ah;
+    var url="https://firestore.googleapis.com/v1/projects/"+PROJECT+"/databases/(default)/documents/cartes_vues/"+encodeURIComponent(docId)+
+      "?updateMask.fieldPaths=carte&updateMask.fieldPaths=host&updateMask.fieldPaths=ts";
+    fetch(url,{method:"PATCH",headers:{"Content-Type":"application/json"},keepalive:true,
+      body:JSON.stringify({fields:{carte:{stringValue:ID},host:{stringValue:ah},ts:{timestampValue:new Date().toISOString()}}})}).catch(function(){});
+  }catch(e){}
+}
 function blogHost(){try{var r=document.referrer||"";if(!r)return "(inconnu)";var h=new URL(r).hostname.replace(/^www\./,"");return h.slice(0,80)||"(inconnu)";}catch(e){return "(inconnu)";}}
 function track(kind){
   if(PREVIEW||!ID)return;
@@ -1482,6 +1533,7 @@ fetch("https://firestore.googleapis.com/v1/projects/"+PROJECT+"/databases/(defau
   var d=JSON.parse(f.data.stringValue);
   render(d);
   track("carte-widget");
+  proveOnSite(f);
 }).catch(function(e){fail(e==="gone"?D.gone:D.err);});
 })();
 }
@@ -1501,7 +1553,8 @@ fr:{t:"Conditions d'utilisation des cartes intégrées",gen:"Conditions généra
 ["8. Retrait immédiat en cas d'abus","OneRoadTrip peut retirer une carte immédiatement et sans préavis en cas d'abus, notamment : contenu illicite, haineux, violent, trompeur ou contraire aux bonnes mœurs ; atteinte aux droits d'un tiers, dont la contrefaçon de photos ; liens malveillants, frauduleux ou de spam ; masquage ou modification de la mention prévue à l'article 4 ; intégration sur un site au contenu illicite ; usage contraire à la loi ou aux présentes conditions."],
 ["9. Suppression par l'utilisateur","L'utilisateur peut modifier ou supprimer sa carte à tout moment depuis la page de création. Une carte supprimée n'apparaît plus sur les sites où elle était intégrée."],
 ["10. Statistiques et données","La carte ne dépose aucun cookie. Pour mesurer l'usage du service, OneRoadTrip enregistre de façon anonyme le nom du site sur lequel la carte est affichée, le nombre d'affichages et le nombre de clics sur la mention. Les données personnelles liées au compte sont traitées conformément aux {gen}."],
-["11. Gratuité et responsabilité","Le service est gratuit et fourni en l'état. Les distances et durées affichées sont indicatives. Les limitations de responsabilité, la force majeure et le droit applicable sont ceux prévus par les {gen}."]
+["11. Gratuité et responsabilité","Le service est gratuit et fourni en l'état. Les distances et durées affichées sont indicatives. Les limitations de responsabilité, la force majeure et le droit applicable sont ceux prévus par les {gen}."],
+["12. Galerie OneRoadTrip (facultatif)", "Lors de la publication, l'utilisateur peut cocher une case pour que sa carte apparaisse aussi dans la galerie OneRoadTrip, avec son titre, sa langue et un lien vers son article. Cette case n'est jamais cochée par défaut et vaut accord exprès au sens de l'article 3, pour cet usage uniquement. La carte n'apparaît dans la galerie que si elle est réellement affichée sur le site de l'article indiqué. Si elle n'y est plus affichée depuis plus de 60 jours, elle est retirée automatiquement de la galerie. OneRoadTrip peut aussi retirer librement une carte de la galerie. L'utilisateur peut retirer son accord à tout moment en décochant la case : la carte quitte alors la galerie, sans effet sur son affichage sur son propre blog."]
 ]},
 en:{t:"Terms of use for embedded maps",gen:"general terms of use of the site",upd:"Last updated: December 2026",a:[
 ["1. Purpose","OneRoadTrip offers a free service to create a travel map (stops, text, photos, links) and display it on a third-party website, such as a blog, using an embed code. These terms supplement the {gen}. In case of conflict, these terms apply to embedded maps."],
@@ -1514,7 +1567,8 @@ en:{t:"Terms of use for embedded maps",gen:"general terms of use of the site",up
 ["8. Immediate removal in case of abuse","OneRoadTrip may remove a map immediately and without notice in case of abuse, including: unlawful, hateful, violent, misleading or offensive content; infringement of third-party rights, including photo copyright; malicious, fraudulent or spam links; hiding or altering the notice under article 4; embedding on a website with unlawful content; any use contrary to the law or to these terms."],
 ["9. Deletion by the user","The user may edit or delete their map at any time from the creation page. A deleted map no longer appears on the websites where it was embedded."],
 ["10. Statistics and data","The map sets no cookies. To measure use of the service, OneRoadTrip anonymously records the name of the website where the map is displayed, the number of views and the number of clicks on the notice. Personal data linked to the account is processed in accordance with the {gen}."],
-["11. Free service and liability","The service is free and provided as is. Distances and travel times shown are indicative. Limitations of liability, force majeure and governing law are those set out in the {gen}."]
+["11. Free service and liability","The service is free and provided as is. Distances and travel times shown are indicative. Limitations of liability, force majeure and governing law are those set out in the {gen}."],
+["12. OneRoadTrip gallery (optional)", "When publishing, the user may tick a box so that their map also appears in the OneRoadTrip gallery, with its title, its language and a link to their post. This box is never ticked by default and constitutes express consent within the meaning of article 3, for this use only. The map only appears in the gallery if it is actually displayed on the website of the post indicated. If it has not been displayed there for more than 60 days, it is automatically removed from the gallery. OneRoadTrip may also freely remove a map from the gallery. The user may withdraw consent at any time by unticking the box: the map then leaves the gallery, with no effect on its display on the user's own blog."]
 ]},
 es:{t:"Condiciones de uso de los mapas integrados",gen:"condiciones generales de uso del sitio",upd:"Última actualización: diciembre de 2026",a:[
 ["1. Objeto","OneRoadTrip ofrece gratuitamente un servicio para crear un mapa de viaje (etapas, textos, fotos, enlaces) y mostrarlo en un sitio de terceros, por ejemplo un blog, mediante un código de integración. Estas condiciones completan las {gen}. En caso de contradicción, estas condiciones se aplican a los mapas integrados."],
@@ -1527,7 +1581,8 @@ es:{t:"Condiciones de uso de los mapas integrados",gen:"condiciones generales de
 ["8. Retirada inmediata en caso de abuso","OneRoadTrip puede retirar un mapa de inmediato y sin preaviso en caso de abuso, en particular: contenido ilícito, de odio, violento, engañoso u ofensivo; vulneración de derechos de terceros, incluida la propiedad de fotos; enlaces maliciosos, fraudulentos o de spam; ocultación o modificación de la mención del artículo 4; integración en un sitio con contenido ilícito; cualquier uso contrario a la ley o a estas condiciones."],
 ["9. Eliminación por el usuario","El usuario puede modificar o eliminar su mapa en cualquier momento desde la página de creación. Un mapa eliminado deja de aparecer en los sitios donde estaba integrado."],
 ["10. Estadísticas y datos","El mapa no instala ninguna cookie. Para medir el uso del servicio, OneRoadTrip registra de forma anónima el nombre del sitio donde se muestra el mapa, el número de visualizaciones y el número de clics en la mención. Los datos personales vinculados a la cuenta se tratan conforme a las {gen}."],
-["11. Gratuidad y responsabilidad","El servicio es gratuito y se ofrece tal cual. Las distancias y duraciones mostradas son orientativas. Las limitaciones de responsabilidad, la fuerza mayor y la ley aplicable son las previstas en las {gen}."]
+["11. Gratuidad y responsabilidad","El servicio es gratuito y se ofrece tal cual. Las distancias y duraciones mostradas son orientativas. Las limitaciones de responsabilidad, la fuerza mayor y la ley aplicable son las previstas en las {gen}."],
+["12. Galería de OneRoadTrip (opcional)", "Al publicar, el usuario puede marcar una casilla para que su mapa aparezca también en la galería de OneRoadTrip, con su título, su idioma y un enlace a su artículo. Esta casilla nunca está marcada por defecto y constituye un acuerdo expreso en el sentido del artículo 3, únicamente para este uso. El mapa solo aparece en la galería si se muestra realmente en el sitio del artículo indicado. Si deja de mostrarse allí durante más de 60 días, se retira automáticamente de la galería. OneRoadTrip también puede retirar libremente un mapa de la galería. El usuario puede retirar su acuerdo en cualquier momento desmarcando la casilla: el mapa sale entonces de la galería, sin efecto en su visualización en su propio blog."]
 ]},
 it:{t:"Condizioni d'uso delle mappe incorporate",gen:"condizioni generali d'uso del sito",upd:"Ultimo aggiornamento: dicembre 2026",a:[
 ["1. Oggetto","OneRoadTrip offre gratuitamente un servizio che permette di creare una mappa di viaggio (tappe, testi, foto, link) e di mostrarla su un sito terzo, ad esempio un blog, tramite un codice di incorporamento. Le presenti condizioni integrano le {gen}. In caso di contrasto, le presenti condizioni si applicano alle mappe incorporate."],
@@ -1540,7 +1595,8 @@ it:{t:"Condizioni d'uso delle mappe incorporate",gen:"condizioni generali d'uso 
 ["8. Rimozione immediata in caso di abuso","OneRoadTrip può rimuovere una mappa immediatamente e senza preavviso in caso di abuso, in particolare: contenuti illeciti, d'odio, violenti, ingannevoli o offensivi; violazione dei diritti di terzi, compresi i diritti sulle foto; link dannosi, fraudolenti o di spam; occultamento o modifica della dicitura dell'articolo 4; incorporamento in un sito con contenuti illeciti; qualsiasi uso contrario alla legge o alle presenti condizioni."],
 ["9. Eliminazione da parte dell'utente","L'utente può modificare o eliminare la propria mappa in qualsiasi momento dalla pagina di creazione. Una mappa eliminata non compare più sui siti in cui era incorporata."],
 ["10. Statistiche e dati","La mappa non installa alcun cookie. Per misurare l'uso del servizio, OneRoadTrip registra in forma anonima il nome del sito su cui la mappa è mostrata, il numero di visualizzazioni e il numero di clic sulla dicitura. I dati personali legati all'account sono trattati secondo le {gen}."],
-["11. Gratuità e responsabilità","Il servizio è gratuito e fornito così com'è. Le distanze e i tempi indicati sono indicativi. Le limitazioni di responsabilità, la forza maggiore e la legge applicabile sono quelle previste dalle {gen}."]
+["11. Gratuità e responsabilità","Il servizio è gratuito e fornito così com'è. Le distanze e i tempi indicati sono indicativi. Le limitazioni di responsabilità, la forza maggiore e la legge applicabile sono quelle previste dalle {gen}."],
+["12. Galleria OneRoadTrip (facoltativa)", "Al momento della pubblicazione, l'utente può spuntare una casella affinché la sua mappa compaia anche nella galleria OneRoadTrip, con il titolo, la lingua e un link al suo articolo. Questa casella non è mai spuntata per impostazione predefinita e vale come accordo espresso ai sensi dell'articolo 3, solo per questo uso. La mappa compare nella galleria solo se è effettivamente mostrata sul sito dell'articolo indicato. Se non vi è più mostrata da oltre 60 giorni, viene rimossa automaticamente dalla galleria. OneRoadTrip può anche rimuovere liberamente una mappa dalla galleria. L'utente può revocare il proprio accordo in qualsiasi momento togliendo la spunta: la mappa esce allora dalla galleria, senza effetti sulla sua visualizzazione sul proprio blog."]
 ]},
 pt:{t:"Condições de utilização dos mapas integrados",gen:"condições gerais de utilização do site",upd:"Última atualização: dezembro de 2026",a:[
 ["1. Objeto","A OneRoadTrip oferece gratuitamente um serviço que permite criar um mapa de viagem (etapas, textos, fotos, links) e apresentá-lo num site de terceiros, por exemplo um blog, através de um código de integração. As presentes condições completam as {gen}. Em caso de contradição, as presentes condições aplicam-se aos mapas integrados."],
@@ -1553,7 +1609,8 @@ pt:{t:"Condições de utilização dos mapas integrados",gen:"condições gerais
 ["8. Retirada imediata em caso de abuso","A OneRoadTrip pode retirar um mapa de imediato e sem pré-aviso em caso de abuso, nomeadamente: conteúdo ilícito, de ódio, violento, enganador ou ofensivo; violação de direitos de terceiros, incluindo direitos sobre fotos; links maliciosos, fraudulentos ou de spam; ocultação ou modificação da menção do artigo 4; integração num site com conteúdo ilícito; qualquer utilização contrária à lei ou às presentes condições."],
 ["9. Eliminação pelo utilizador","O utilizador pode modificar ou eliminar o seu mapa a qualquer momento a partir da página de criação. Um mapa eliminado deixa de aparecer nos sites onde estava integrado."],
 ["10. Estatísticas e dados","O mapa não instala nenhum cookie. Para medir a utilização do serviço, a OneRoadTrip regista de forma anónima o nome do site onde o mapa é apresentado, o número de visualizações e o número de cliques na menção. Os dados pessoais ligados à conta são tratados nos termos das {gen}."],
-["11. Gratuitidade e responsabilidade","O serviço é gratuito e fornecido tal como está. As distâncias e durações apresentadas são indicativas. As limitações de responsabilidade, a força maior e a lei aplicável são as previstas nas {gen}."]
+["11. Gratuitidade e responsabilidade","O serviço é gratuito e fornecido tal como está. As distâncias e durações apresentadas são indicativas. As limitações de responsabilidade, a força maior e a lei aplicável são as previstas nas {gen}."],
+["12. Galeria OneRoadTrip (opcional)", "Ao publicar, o utilizador pode assinalar uma caixa para que o seu mapa apareça também na galeria da OneRoadTrip, com o título, o idioma e um link para o seu artigo. Esta caixa nunca está assinalada por defeito e constitui acordo expresso na aceção do artigo 3, apenas para esta utilização. O mapa só aparece na galeria se for realmente apresentado no site do artigo indicado. Se deixar de ser apresentado há mais de 60 dias, é retirado automaticamente da galeria. A OneRoadTrip também pode retirar livremente um mapa da galeria. O utilizador pode retirar o seu acordo a qualquer momento desmarcando a caixa: o mapa sai então da galeria, sem efeito na sua apresentação no seu próprio blog."]
 ]},
 de:{t:"Nutzungsbedingungen für eingebundene Karten",gen:"Allgemeinen Nutzungsbedingungen der Website",upd:"Letzte Aktualisierung: Dezember 2026",a:[
 ["1. Gegenstand","OneRoadTrip bietet kostenlos einen Dienst an, mit dem eine Reisekarte (Etappen, Texte, Fotos, Links) erstellt und mithilfe eines Einbettungscodes auf einer fremden Website, zum Beispiel einem Blog, angezeigt werden kann. Diese Bedingungen ergänzen die {gen}. Bei Widersprüchen gelten für eingebundene Karten diese Bedingungen."],
@@ -1566,7 +1623,8 @@ de:{t:"Nutzungsbedingungen für eingebundene Karten",gen:"Allgemeinen Nutzungsbe
 ["8. Sofortige Entfernung bei Missbrauch","OneRoadTrip kann eine Karte bei Missbrauch sofort und ohne Ankündigung entfernen, insbesondere bei: rechtswidrigen, hasserfüllten, gewaltverherrlichenden, irreführenden oder anstößigen Inhalten; Verletzung von Rechten Dritter, einschließlich Bildrechten; schädlichen, betrügerischen oder Spam-Links; Verbergen oder Verändern des Hinweises nach Artikel 4; Einbindung auf einer Website mit rechtswidrigen Inhalten; jeder Nutzung, die gegen das Gesetz oder diese Bedingungen verstößt."],
 ["9. Löschung durch den Nutzer","Der Nutzer kann seine Karte jederzeit über die Erstellungsseite bearbeiten oder löschen. Eine gelöschte Karte erscheint nicht mehr auf den Websites, in die sie eingebunden war."],
 ["10. Statistiken und Daten","Die Karte setzt keine Cookies. Um die Nutzung des Dienstes zu messen, erfasst OneRoadTrip anonym den Namen der Website, auf der die Karte angezeigt wird, die Zahl der Aufrufe und die Zahl der Klicks auf den Hinweis. Personenbezogene Daten des Kontos werden gemäß den {gen} verarbeitet."],
-["11. Kostenlosigkeit und Haftung","Der Dienst ist kostenlos und wird so bereitgestellt, wie er ist. Die angezeigten Entfernungen und Fahrzeiten sind Richtwerte. Haftungsbeschränkungen, höhere Gewalt und anwendbares Recht richten sich nach den {gen}."]
+["11. Kostenlosigkeit und Haftung","Der Dienst ist kostenlos und wird so bereitgestellt, wie er ist. Die angezeigten Entfernungen und Fahrzeiten sind Richtwerte. Haftungsbeschränkungen, höhere Gewalt und anwendbares Recht richten sich nach den {gen}."],
+["12. OneRoadTrip-Galerie (freiwillig)", "Beim Veröffentlichen kann der Nutzer ein Kästchen ankreuzen, damit seine Karte auch in der OneRoadTrip-Galerie erscheint, mit Titel, Sprache und einem Link zu seinem Artikel. Dieses Kästchen ist nie voreingestellt und gilt als ausdrückliche Zustimmung im Sinne von Artikel 3, nur für diese Nutzung. Die Karte erscheint nur dann in der Galerie, wenn sie tatsächlich auf der Website des angegebenen Artikels angezeigt wird. Wird sie dort seit mehr als 60 Tagen nicht mehr angezeigt, wird sie automatisch aus der Galerie entfernt. OneRoadTrip kann eine Karte außerdem jederzeit aus der Galerie entfernen. Der Nutzer kann seine Zustimmung jederzeit widerrufen, indem er das Häkchen entfernt: Die Karte verlässt dann die Galerie, ohne Auswirkung auf ihre Anzeige in seinem eigenen Blog."]
 ]},
 nl:{t:"Gebruiksvoorwaarden voor ingesloten kaarten",gen:"algemene gebruiksvoorwaarden van de site",upd:"Laatst bijgewerkt: december 2026",a:[
 ["1. Doel","OneRoadTrip biedt gratis een dienst aan waarmee een reiskaart (etappes, teksten, foto's, links) kan worden gemaakt en via een insluitcode op een website van derden, bijvoorbeeld een blog, kan worden getoond. Deze voorwaarden vullen de {gen} aan. Bij tegenstrijdigheid gelden voor ingesloten kaarten deze voorwaarden."],
@@ -1579,7 +1637,8 @@ nl:{t:"Gebruiksvoorwaarden voor ingesloten kaarten",gen:"algemene gebruiksvoorwa
 ["8. Onmiddellijke verwijdering bij misbruik","OneRoadTrip kan een kaart bij misbruik onmiddellijk en zonder aankondiging verwijderen, met name bij: onwettige, haatdragende, gewelddadige, misleidende of aanstootgevende inhoud; inbreuk op rechten van derden, waaronder fotorechten; schadelijke, frauduleuze of spamlinks; het verbergen of wijzigen van de vermelding uit artikel 4; insluiting op een website met onwettige inhoud; elk gebruik in strijd met de wet of deze voorwaarden."],
 ["9. Verwijdering door de gebruiker","De gebruiker kan zijn kaart op elk moment wijzigen of verwijderen via de aanmaakpagina. Een verwijderde kaart verschijnt niet meer op de websites waarin ze was ingesloten."],
 ["10. Statistieken en gegevens","De kaart plaatst geen cookies. Om het gebruik van de dienst te meten, registreert OneRoadTrip anoniem de naam van de website waarop de kaart wordt getoond, het aantal weergaven en het aantal klikken op de vermelding. Persoonsgegevens van het account worden verwerkt volgens de {gen}."],
-["11. Kosteloosheid en aansprakelijkheid","De dienst is gratis en wordt geleverd zoals hij is. De getoonde afstanden en reistijden zijn indicatief. Aansprakelijkheidsbeperkingen, overmacht en toepasselijk recht zijn die van de {gen}."]
+["11. Kosteloosheid en aansprakelijkheid","De dienst is gratis en wordt geleverd zoals hij is. De getoonde afstanden en reistijden zijn indicatief. Aansprakelijkheidsbeperkingen, overmacht en toepasselijk recht zijn die van de {gen}."],
+["12. OneRoadTrip-galerij (optioneel)", "Bij het publiceren kan de gebruiker een vakje aanvinken zodat zijn kaart ook in de OneRoadTrip-galerij verschijnt, met de titel, de taal en een link naar zijn artikel. Dit vakje is nooit standaard aangevinkt en geldt als uitdrukkelijke toestemming in de zin van artikel 3, alleen voor dit gebruik. De kaart verschijnt alleen in de galerij als ze echt op de website van het opgegeven artikel wordt getoond. Wordt ze daar al meer dan 60 dagen niet meer getoond, dan wordt ze automatisch uit de galerij verwijderd. OneRoadTrip kan een kaart ook vrij uit de galerij verwijderen. De gebruiker kan zijn toestemming op elk moment intrekken door het vakje uit te vinken: de kaart verlaat dan de galerij, zonder gevolgen voor de weergave op zijn eigen blog."]
 ]}
 };
 var LANGS=["fr","en","es","it","pt","de","nl"];
