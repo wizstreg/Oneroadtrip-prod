@@ -275,8 +275,8 @@ function rowHtml(x){
       '<td>'+fmt(x.created)+'</td><td>'+fmt(x.updated)+'</td><td><b>'+x.vues+'</b></td><td>'+x.clics+'</td>'+
       '<td class="blogs">'+blogs+'</td>'+
       '<td class="blogs">'+(x.gallery?('<a href="'+esc(x.articleUrl)+'" target="_blank" rel="noopener">article</a><br>'+
-        (x.seen&&x.seen>Date.now()-60*864e5?'<small>vue sur son site le '+x.seen.toLocaleDateString("fr-FR")+'</small><br>':'<small style="color:#97301f">pas affichée sur son site : hors galerie</small><br>')+
-        (x.galleryOk?'<span class="st on">en ligne</span><br><button class="btn d" data-a="galno" data-id="'+esc(x.id)+'">Retirer</button>'
+        (x.seen&&x.seen>Date.now()-60*864e5?'<small>vue sur son site le '+x.seen.toLocaleDateString("fr-FR")+'</small><br>':(x.created&&x.created>Date.now()-60*864e5?'<small style="color:#9A5B00">pas encore vue sur son site (en galerie jusqu\'au '+new Date(+x.created+60*864e5).toLocaleDateString("fr-FR")+')</small><br>':'<small style="color:#97301f">pas affichée sur son site : hors galerie</small><br>'))+
+        ('<button class="btn" data-a="verif" data-id="'+esc(x.id)+'">Vérifier l\'article</button><br>')+(x.galleryOk?'<span class="st on">en ligne</span><br><button class="btn d" data-a="galno" data-id="'+esc(x.id)+'">Retirer</button>'
                     :'<span class="st off">retirée</span><br><button class="btn g" data-a="galok" data-id="'+esc(x.id)+'">Remettre</button>')):"—")+'</td>'+
       '<td><div class="acts">'+
         '<button class="btn" data-a="view" data-id="'+esc(x.id)+'">Voir</button>'+
@@ -302,6 +302,13 @@ $("rows").addEventListener("click",function(e){
     setStatus(x,"retiree");
   }
   else if(b.dataset.a==="on"){setStatus(x,"active");}
+  else if(b.dataset.a==="verif"){
+    b.disabled=true;b.textContent="Vérification…";
+    fetch("/.netlify/functions/verif-carte?id="+encodeURIComponent(x.id)).then(function(r){return r.json();}).then(function(r){
+      toast((r.ok?"✓ ":"✗ ")+(r.reason||"")+(r.host?" ("+r.host+")":""));
+      return loadSeen().then(render);
+    }).catch(function(){toast("Robot injoignable (il marche une fois le site en ligne).");b.disabled=false;b.textContent="Vérifier l'article";});
+  }
   else if(b.dataset.a==="galok"||b.dataset.a==="galno"){
     var ok=b.dataset.a==="galok";
     db.collection("cartes").doc(x.id).update({galleryBan:!ok}).then(function(){x.galleryOk=ok;render();toast(ok?"Carte remise dans la galerie.":"Carte retirée de la galerie.");}).catch(function(err){toast("Erreur : "+(err.code||err.message));});

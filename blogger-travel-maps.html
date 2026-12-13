@@ -180,16 +180,18 @@ function load(){
       try{d=JSON.parse((f.data||{}).stringValue||"{}");}catch(e){}
       var steps=d.steps||[],km=0;(d.legs||[]).forEach(function(l){if(l&&l.km)km+=l.km;});
       var cover="";for(var i=0;i<steps.length&&!cover;i++){cover=safeUrl((steps[i].photos||[])[0]);}
-      var upd=(f.updatedAt||{}).timestampValue||"";
-      CARTES.push({id:id,title:(f.title||{}).stringValue||d.title||"",lang:(f.lang||{}).stringValue||"",url:safeUrl((f.articleUrl||{}).stringValue),
+      var upd=(f.updatedAt||{}).timestampValue||"",crt=Date.parse((f.createdAt||{}).timestampValue||"")||0;
+      CARTES.push({crt:crt,id:id,title:(f.title||{}).stringValue||d.title||"",lang:(f.lang||{}).stringValue||"",url:safeUrl((f.articleUrl||{}).stringValue),
         steps:steps.length,km:Math.round(km),cover:cover,names:steps.map(function(s){return s.name;}).join(" "),upd:upd});
     });
     /* On ne garde que les cartes vraiment affichées sur le site de leur article (vues ces 60 derniers jours) */
-    var limit=Date.now()-60*864e5;
+    var limit=Date.now()-60*864e5,robots=0;
     return Promise.all(CARTES.map(function(c){
       var h=host(c.url).toLowerCase();if(!h){c.ok=false;return;}
       return fetch("https://firestore.googleapis.com/v1/projects/oneroadtrip-prod/databases/(default)/documents/cartes_vues/"+encodeURIComponent(c.id+"__"+h))
-        .then(function(r){return r.ok?r.json():null;}).then(function(v){var t=v&&v.fields&&v.fields.ts&&Date.parse(v.fields.ts.timestampValue);c.ok=!!(t&&t>=limit);})
+        .then(function(r){return r.ok?r.json():null;}).then(function(v){var t=v&&v.fields&&v.fields.ts&&Date.parse(v.fields.ts.timestampValue);
+          /* Preuve absente ou de plus de 30 jours : on demande au robot du site de relire l'article (sans attendre) */
+          if((!t||t<Date.now()-30*864e5)&&robots<6){robots++;try{fetch("/.netlify/functions/verif-carte?id="+encodeURIComponent(c.id)).catch(function(){});}catch(e){}}c.ok=!!(t&&t>=limit)||c.crt>=limit; /* nouvelle carte : affichée tout de suite, puis retirée si elle n'est jamais vue sur son site en 60 jours */})
         .catch(function(){c.ok=false;});
     })).then(function(){
       CARTES=CARTES.filter(function(c){return c.ok;});
