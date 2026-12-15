@@ -1026,24 +1026,24 @@
   // Titre et description pour les moteurs (ancien META)
   var PAGEMETA_KEYS = {
     "title": {
-      "fr": "Planificateur de road trip gratuit : 1157+ itinéraires vérifiés | OneRoadTrip",
-      "en": "Free Road Trip Planner with 1157+ Verified Itineraries | OneRoadTrip",
-      "es": "Planificador de road trip gratis: 1157+ rutas verificadas | OneRoadTrip",
-      "it": "Pianificatore di road trip gratuito: 1157+ itinerari verificati | OneRoadTrip",
-      "pt": "Planeador de road trip gratuito: 1157+ roteiros verificados | OneRoadTrip",
-      "ar": "مخطط رحلات برية مجاني: أكثر من 1157 مسارًا موثّقًا | OneRoadTrip",
-      "nl": "Gratis roadtrip planner: 1157+ gecontroleerde routes | OneRoadTrip",
-      "de": "Kostenloser Roadtrip-Planer: 1157+ geprüfte Routen | OneRoadTrip"
+      "fr": "Planificateur de road trip gratuit : 1158+ itinéraires vérifiés | OneRoadTrip",
+      "en": "Free Road Trip Planner with 1158+ Verified Itineraries | OneRoadTrip",
+      "es": "Planificador de road trip gratis: 1158+ rutas verificadas | OneRoadTrip",
+      "it": "Pianificatore di road trip gratuito: 1158+ itinerari verificati | OneRoadTrip",
+      "pt": "Planeador de road trip gratuito: 1158+ roteiros verificados | OneRoadTrip",
+      "ar": "مخطط رحلات برية مجاني: أكثر من 1158 مسارًا موثّقًا | OneRoadTrip",
+      "nl": "Gratis roadtrip planner: 1158+ gecontroleerde routes | OneRoadTrip",
+      "de": "Kostenloser Roadtrip-Planer: 1158+ geprüfte Routen | OneRoadTrip"
     },
     "desc": {
-      "fr": "Planificateur de road trip gratuit et constructeur d'itinéraire : tracez votre route d'une ville à l'autre ou lieu par lieu, ou partez de 1157+ parcours et 8996+ lieux testés.",
-      "en": "Free road trip planner and itinerary builder: plot your route from one city to another or place by place, or start from 1157+ ready-made routes and 8996+ tested places.",
-      "es": "Planificador de road trip gratuito y creador de itinerarios: traza tu ruta de una ciudad a otra o lugar por lugar, o parte de 1157+ recorridos y 8996+ lugares probados.",
-      "it": "Pianificatore di road trip gratuito e creatore di itinerari: traccia il percorso da una città all'altra o luogo per luogo, oppure parti da 1157+ percorsi e 8996+ luoghi testati.",
-      "pt": "Planeador de road trip gratuito e criador de roteiros: trace o percurso de uma cidade a outra ou lugar a lugar, ou parta de 1157+ percursos e 8996+ lugares testados.",
-      "ar": "مخطط رحلات برية مجاني ومنشئ مسارات: ارسم طريقك من مدينة إلى أخرى أو مكانًا تلو الآخر، أو انطلق من أكثر من 1157 مسارًا جاهزًا و8996 مكانًا مُختبَرًا.",
-      "nl": "Gratis roadtrip planner en routebouwer: stippel je route uit van stad naar stad of plaats voor plaats, of begin met 1157+ kant-en-klare routes en 8996+ geteste plaatsen.",
-      "de": "Kostenloser Roadtrip-Planer und Routenplaner: Plane deine Route von Stadt zu Stadt oder Ort für Ort, oder starte mit 1157+ fertigen Strecken und 8996+ geprüften Orten."
+      "fr": "Planificateur de road trip gratuit et constructeur d'itinéraire : tracez votre route d'une ville à l'autre ou lieu par lieu, ou partez de 1158+ parcours et 9006+ lieux testés.",
+      "en": "Free road trip planner and itinerary builder: plot your route from one city to another or place by place, or start from 1158+ ready-made routes and 9006+ tested places.",
+      "es": "Planificador de road trip gratuito y creador de itinerarios: traza tu ruta de una ciudad a otra o lugar por lugar, o parte de 1158+ recorridos y 9006+ lugares probados.",
+      "it": "Pianificatore di road trip gratuito e creatore di itinerari: traccia il percorso da una città all'altra o luogo per luogo, oppure parti da 1158+ percorsi e 9006+ luoghi testati.",
+      "pt": "Planeador de road trip gratuito e criador de roteiros: trace o percurso de uma cidade a outra ou lugar a lugar, ou parta de 1158+ percursos e 9006+ lugares testados.",
+      "ar": "مخطط رحلات برية مجاني ومنشئ مسارات: ارسم طريقك من مدينة إلى أخرى أو مكانًا تلو الآخر، أو انطلق من أكثر من 1158 مسارًا جاهزًا و9006 مكانًا مُختبَرًا.",
+      "nl": "Gratis roadtrip planner en routebouwer: stippel je route uit van stad naar stad of plaats voor plaats, of begin met 1158+ kant-en-klare routes en 9006+ geteste plaatsen.",
+      "de": "Kostenloser Roadtrip-Planer und Routenplaner: Plane deine Route von Stadt zu Stadt oder Ort für Ort, oder starte mit 1158+ fertigen Strecken und 9006+ geprüften Orten."
     }
   };
 
