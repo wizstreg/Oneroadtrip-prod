@@ -1228,7 +1228,7 @@ window.addEventListener('scroll',function(){if(!tk){tk=true;requestAnimationFram
 <script>
 (function(){try{
   var T={"titre":"Fotoverantwoording","modif":"bijgesneden en geconverteerd","source":"bron","par":"door","ia":"Voor deze plek is geen mooie rechtenvrije foto beschikbaar. We hebben AI gebruikt om u een beeld te tonen dat zo getrouw mogelijk is aan wat u zult ontdekken. Het is geen foto.","badge":"AI-beeld"},box=document.getElementById("ort-credits");if(!box)return;var ul=box.querySelector("ul");
-  var RE=/photos\.oneroadtrip\.com(?:\/|%2F)([A-Za-z0-9_-]+)(?:\/|%2F)([A-Za-z0-9._~-]+?\.(?:webp|jpe?g|png))/i;
+  var RE=/photos\.oneroadtrip\.com(?:\/|%2F)([A-Za-z0-9_-]+)(?:\/|%2F)((?:[A-Za-z0-9._~-]+(?:\/|%2F))*[A-Za-z0-9._~-]+?\.(?:webp|jpe?g|png))/i;
   var faits={},pays={};
   [].forEach.call(ul.querySelectorAll("li[data-u]"),function(li){faits[li.getAttribute("data-u")]=1;});
   function e(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
@@ -1240,9 +1240,9 @@ window.addEventListener('scroll',function(){if(!tk){tk=true;requestAnimationFram
     var src=c.page?' · <a href="'+e(c.page)+'" rel="noopener" target="_blank">'+T.source+'</a>':"";
     li.innerHTML=e(u.split("/").pop())+" : "+T.par+" "+e(c.auteur||"?")+", "+lic+src+" · "+T.modif;ul.appendChild(li);box.hidden=false;}
   function charge(cc,cb){if(pays[cc]){pays[cc].then(cb);return;}pays[cc]=fetch("/credits-photos/"+cc+".json").then(function(r){return r.ok?r.json():{};}).catch(function(){return {};});pays[cc].then(cb);}
-  function voit(s,el){if(!s)return;var m=RE.exec(s);if(!m)return;var u="https://photos.oneroadtrip.com/"+m[1]+"/"+m[2];
+  function voit(s,el){if(!s)return;var m=RE.exec(s);if(!m)return;var f=m[2].replace(/%2F/gi,"/"),u="https://photos.oneroadtrip.com/"+m[1]+"/"+f;
     if(IA[u]){if(el&&el.tagName==="IMG")badge(el);return;}
-    if(faits[u])return;charge(m[1],function(d){ajoute(u,d[m[2]]);if(IA[u]&&el&&el.tagName==="IMG")badge(el);});}
+    if(faits[u])return;charge(m[1],function(d){ajoute(u,d[f]);if(IA[u]&&el&&el.tagName==="IMG")badge(el);});}
   function scan(n){try{(n.querySelectorAll?[n].concat([].slice.call(n.querySelectorAll("img,[style]"))):[]).forEach(function(el){if(el.getAttribute){voit(el.getAttribute("src"),el);voit(el.getAttribute("style"),el);}});}catch(x){}}
   scan(document.body);
   if(window.MutationObserver)new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==="attributes")scan(m.target);else [].forEach.call(m.addedNodes,scan);});}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["src","style"]});

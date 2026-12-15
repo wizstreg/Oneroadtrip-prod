@@ -414,7 +414,7 @@ body.t30 #textPanel{max-height:var(--ort-rail-height,calc(100vh - var(--hh,70px)
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js" defer></script>
-<script src="/js/ort-routing.js?v=1797279873334" defer></script>
+<script src="/js/ort-routing.js?v=1797321042297" defer></script>
 <script>
 var MP=[];var OP=[];
 var map,mk={},pl,isFs=false;
@@ -765,11 +765,11 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'){if(document
   else document.addEventListener('DOMContentLoaded',function(){var t2=document.getElementById('site-header');if(t2)mo.observe(t2,{childList:true,subtree:true});});
 })();
 </script>
-<script src="/js/ort-config.js?v=1797279873334"></script>
-<script src="/js/ort-i18n-socle.js?v=1797279873334"></script>
-<script src="/js/ort-i18n-auth.js?v=1797279873334"></script>
-<script src="/js/ort-header.js?v=1797279873334"></script>
-<script src="/js/ort-footer.js?v=1797279873334"></script>
+<script src="/js/ort-config.js?v=1797321042297"></script>
+<script src="/js/ort-i18n-socle.js?v=1797321042297"></script>
+<script src="/js/ort-i18n-auth.js?v=1797321042297"></script>
+<script src="/js/ort-header.js?v=1797321042297"></script>
+<script src="/js/ort-footer.js?v=1797321042297"></script>
 <script>
 (function(){
   var langUrls={};
@@ -798,8 +798,8 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'){if(document
   });
 })();
 </script>
-<script src="/js/ort-itin-editor.js?v=1797279873334" defer></script>
-<script src="/js/ort-state-manager.js?v=1797279873334" defer></script>
+<script src="/js/ort-itin-editor.js?v=1797321042297" defer></script>
+<script src="/js/ort-state-manager.js?v=1797321042297" defer></script>
 <script>
 (function(){
   var ITIN_ID='';
@@ -1091,7 +1091,7 @@ window.addEventListener('scroll',function(){if(!tk){tk=true;requestAnimationFram
 <script>
 (function(){try{
   var T={"titre":"Créditos de las fotos","modif":"recortada y convertida","source":"fuente","par":"por","ia":"No hay ninguna foto bonita libre de derechos para este lugar. Hemos utilizado una IA para ofrecerle una imagen lo más fiel posible a lo que descubrirá. No es una fotografía.","badge":"Imagen IA"},box=document.getElementById("ort-credits");if(!box)return;var ul=box.querySelector("ul");
-  var RE=/photos\.oneroadtrip\.com(?:\/|%2F)([A-Za-z0-9_-]+)(?:\/|%2F)([A-Za-z0-9._~-]+?\.(?:webp|jpe?g|png))/i;
+  var RE=/photos\.oneroadtrip\.com(?:\/|%2F)([A-Za-z0-9_-]+)(?:\/|%2F)((?:[A-Za-z0-9._~-]+(?:\/|%2F))*[A-Za-z0-9._~-]+?\.(?:webp|jpe?g|png))/i;
   var faits={},pays={};
   [].forEach.call(ul.querySelectorAll("li[data-u]"),function(li){faits[li.getAttribute("data-u")]=1;});
   function e(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
@@ -1103,9 +1103,9 @@ window.addEventListener('scroll',function(){if(!tk){tk=true;requestAnimationFram
     var src=c.page?' · <a href="'+e(c.page)+'" rel="noopener" target="_blank">'+T.source+'</a>':"";
     li.innerHTML=e(u.split("/").pop())+" : "+T.par+" "+e(c.auteur||"?")+", "+lic+src+" · "+T.modif;ul.appendChild(li);box.hidden=false;}
   function charge(cc,cb){if(pays[cc]){pays[cc].then(cb);return;}pays[cc]=fetch("/credits-photos/"+cc+".json").then(function(r){return r.ok?r.json():{};}).catch(function(){return {};});pays[cc].then(cb);}
-  function voit(s,el){if(!s)return;var m=RE.exec(s);if(!m)return;var u="https://photos.oneroadtrip.com/"+m[1]+"/"+m[2];
+  function voit(s,el){if(!s)return;var m=RE.exec(s);if(!m)return;var f=m[2].replace(/%2F/gi,"/"),u="https://photos.oneroadtrip.com/"+m[1]+"/"+f;
     if(IA[u]){if(el&&el.tagName==="IMG")badge(el);return;}
-    if(faits[u])return;charge(m[1],function(d){ajoute(u,d[m[2]]);if(IA[u]&&el&&el.tagName==="IMG")badge(el);});}
+    if(faits[u])return;charge(m[1],function(d){ajoute(u,d[f]);if(IA[u]&&el&&el.tagName==="IMG")badge(el);});}
   function scan(n){try{(n.querySelectorAll?[n].concat([].slice.call(n.querySelectorAll("img,[style]"))):[]).forEach(function(el){if(el.getAttribute){voit(el.getAttribute("src"),el);voit(el.getAttribute("style"),el);}});}catch(x){}}
   scan(document.body);
   if(window.MutationObserver)new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==="attributes")scan(m.target);else [].forEach.call(m.addedNodes,scan);});}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["src","style"]});
