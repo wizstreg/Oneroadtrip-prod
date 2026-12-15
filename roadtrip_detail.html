@@ -1048,6 +1048,27 @@ body.view-itin-only .group-badge {
   left: 4px !important;
 }
 
+/* === Correctif 15/12/2026 : liste en grand propre === */
+/* Colonnes qui ne débordent plus de l'écran */
+body.view-itin-only #rows,
+body.view-itin-only #rows.fullscreen-2col { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+body.view-itin-only #rows.fullscreen-3col { grid-template-columns: minmax(0,1fr) minmax(0,1fr) minmax(0,1fr); }
+body.view-itin-only #rows > .step-wrapper { margin-bottom: 0; min-width: 0; }
+/* Colonne distance plus large, sur une ligne */
+body.view-itin-only .step-row {
+  grid-template-columns: 32px minmax(90px,1.4fr) 62px 40px 50px minmax(36px,.4fr) minmax(24px,auto) 22px !important;
+}
+body.view-itin-only #rows.fullscreen-3col .step-row {
+  grid-template-columns: 30px minmax(75px,1.4fr) 56px 36px 46px minmax(32px,.4fr) minmax(20px,auto) 18px !important;
+}
+body.view-itin-only .step-row .cell:nth-child(3) { white-space: nowrap; }
+/* Texte de route caché (il étirait les lignes) */
+body.view-itin-only .step-row .road-type-badge { display: none !important; }
+/* Photo hôtel réduite */
+body.view-itin-only .step-row .hotel-cell img { max-width: 30px !important; max-height: 30px !important; }
+/* Panneau détails fermé en mode liste */
+body.view-itin-only .step-details-panel { display: none !important; }
+
 /* Responsive: 1 colonne sur petits écrans */
 @media (max-width: 1100px) {
   body.view-itin-only #rows,
@@ -3973,6 +3994,7 @@ hdr.appendChild(row);
   </div>
 </div>
 
+      <div id="ortResumeEdit"></div>
       <div id="rows"></div>
       <div style="margin-top:12px;display:flex;gap:8px">
         <button class="btn" id="btnSave">💾 <span data-i18n="save">Enregistrer</span></button>
@@ -5879,6 +5901,8 @@ function applyListView(mode) {
   }
   
   body.classList.toggle('view-itin-only', listOnly);
+  // Résumé d'itinéraire : il remplace la liste en plein écran.
+  try { if (listOnly && typeof window.ortResumeEditRefresh === 'function') window.ortResumeEditRefresh(typeof calculateDistance === 'function' ? calculateDistance : null); } catch(e){ console.warn('[RESUME]', e); }
   
   // === Numérotation par jour et réordonner colonnes ===
   const rows = document.querySelectorAll('#rows .step-row');
@@ -7078,6 +7102,8 @@ function renderRows(){
   updateQuickStats();     // met à jour le pavé compact
   renderTripBookings();   // Affiche les réservations du voyage (NEW)
   if (listPanel) listPanel.scrollTop = listScrollTop;
+  // Résumé d'itinéraire (vue Liste plein écran) : suit chaque changement de la liste.
+  try { if (typeof window.ortResumeEditRefresh === 'function') window.ortResumeEditRefresh(typeof calculateDistance === 'function' ? calculateDistance : null); } catch(e){ console.warn('[RESUME]', e); }
   // scheduleAutosave(); // SUPPRIMÉ - ne pas sauvegarder au simple affichage, seulement sur modification utilisateur
 
 }
@@ -15725,6 +15751,129 @@ if (new URLSearchParams(location.search).get('share')) {
 </script>
 
 
+
+<style>
+/* Résumé d'itinéraire (15/12/2026) : remplace la liste en plein écran, la vue normale ne change pas. */
+#ortResumeEdit{display:none}
+body.view-itin-only #ortResumeEdit{display:block;margin:0 -10px -10px}
+body.view-itin-only #rows{display:none !important}
+/* Plein écran : la barre "Défiler dans les étapes" ne recouvre plus le résumé.
+   Elle devient deux boutons ronds en bas, côté fin de ligne (droite, gauche en arabe). */
+body.view-itin-only #itineraryPanel > .itinerary-scroll-tools{position:fixed !important;top:auto !important;bottom:16px;inset-inline-end:16px;left:auto;z-index:10002;flex-direction:column;gap:10px;background:transparent;border:0;padding:0;margin:0;box-shadow:none}
+html[dir="rtl"] body.view-itin-only #itineraryPanel > .itinerary-scroll-tools{left:16px;right:auto}
+body.view-itin-only #itineraryPanel .itinerary-scroll-label{display:none}
+body.view-itin-only #itineraryPanel .itinerary-scroll-tools .iconbtn{width:48px;height:48px;border-radius:50%;border:0;background:#fff;color:#113f7a;box-shadow:0 4px 14px rgba(4,20,48,.45)}
+body.view-itin-only #itineraryPanel .itinerary-scroll-tools button:disabled{display:none}
+body.view-itin-only #ortResumeEdit{padding-bottom:72px;background:#113f7a}
+</style>
+<script src="/js/ort-resume.js"></script>
+
+<!-- ═══ RÉSUMÉ D'ITINÉRAIRE (15/12/2026) : vue "Liste plein écran" ═══
+     Affichage : /js/ort-resume.js (mode "edit"), le même fichier que les pages d'itinéraires et l'accueil.
+     Aucune deuxième logique : nuits -> setStepNights(), suppression -> bouton supprimer de la liste
+     (avec sa confirmation), date -> champ #rtStartDate, hôtels -> openHotelsModal(),
+     réservations -> openStepBookingsModal(). Jours et dates recalculés à chaque renderRows(). -->
+<script>
+(function(){
+  var _distCache = {};   // trajets déjà calculés par calculateDistance()
+  var _hotelCache = {};  // 1er hôtel du fichier hôtels, par lieu
+  var _pending = 0, _timer = null;
+  var _calc = null;      // calculateDistance() de la page, transmise par renderRows() et applyListView()
+
+  function lang(){ try { return (window.ORT_getLang ? window.ORT_getLang() : (document.documentElement.lang || 'fr')).slice(0,2); } catch(e){ return 'fr'; } }
+  function later(){ clearTimeout(_timer); _timer = setTimeout(function(){ window.ortResumeEditRefresh(); }, 60); }
+  function coord(s){ return (s && isFinite(s.lat) && isFinite(s.lon)) ? (Math.round(s.lat*1e4)+','+Math.round(s.lon*1e4)) : ''; }
+  function isHotelCat(b){ return b && (b.category === 'hotel' || b.category === 'lodging' || b.category === 'accommodation'); }
+  function stepBookings(idx, step){
+    try { if (window.ORT_TRIP_DATA) return ORT_TRIP_DATA.getStepBookings(idx) || []; } catch(e){}
+    try { if (typeof globalBookingManager !== 'undefined' && globalBookingManager) return globalBookingManager.getBookings(idx) || []; } catch(e){}
+    return (step && Array.isArray(step.bookings)) ? step.bookings : [];
+  }
+  // Même ordre de recherche que la colonne "Hôtel" de la liste.
+  function bookedHotel(idx, step){
+    var b = null;
+    try { if (window.ORT_TRIP_DATA) b = (ORT_TRIP_DATA.getStepBookings(idx) || []).find(isHotelCat) || null; } catch(e){}
+    try { if (!b && typeof globalBookingManager !== 'undefined' && globalBookingManager) b = (globalBookingManager.getBookings(idx) || []).find(isHotelCat) || null; } catch(e){}
+    if (!b && step && Array.isArray(step.bookings)) b = step.bookings.find(isHotelCat) || null;
+    return b;
+  }
+
+  function buildStages(steps){
+    return steps.map(function(step, idx){
+      var rating = Number(step.rating) || 0;
+      try { if (!rating && typeof PLACES_INDEX !== 'undefined' && PLACES_INDEX && PLACES_INDEX[step.place_id]) rating = Number(PLACES_INDEX[step.place_id].rating) || 0; } catch(e){}
+      var nights = Number(step.nights || 0);
+      var s = {
+        name: step.name || step.title || step.place_id || '',
+        rating: rating,
+        visit: step.adjustedDays || step._suggestedDays || null,
+        nights: nights,
+        km: null, min: null,
+        road: step._roadType || '',
+        mode: step._transportMode || step.transport_mode || '',
+        hotelName: '', hotelPhoto: '',
+        bookings: stepBookings(idx, step).length
+      };
+      // Trajet vers l'étape suivante : même calcul que la colonne distance de la liste.
+      if (idx < steps.length - 1){
+        var next = steps[idx+1], key = coord(step)+'>'+coord(next)+'>'+(step._distanceKmToNext||'')+'>'+(step._driveMinToNext||'');
+        var d = _distCache[key];
+        if (d === undefined && _calc){
+          _distCache[key] = null; _pending++;
+          _calc(step, next).then(function(r){ _distCache[key] = r || false; }).catch(function(){ _distCache[key] = false; }).then(function(){ _pending--; later(); });
+        } else if (d){
+          s.km = d.km; s.min = d.minutes;
+        }
+      }
+      // Hôtel : réservé (nom) sinon 1er hôtel proposé pour ce lieu (photo + nom), comme la liste.
+      if (nights > 0){
+        var bh = bookedHotel(idx, step);
+        if (bh){ s.hotelName = bh.name || bh.title || ''; }
+        else {
+          var pid = step.placeId || step.place_id;
+          if (pid && window.ORT_HOTELS && ORT_HOTELS.loadHotelsForPlace){
+            var h = _hotelCache[pid];
+            if (h === undefined){
+              _hotelCache[pid] = null;
+              ORT_HOTELS.loadHotelsForPlace(pid).then(function(data){
+                var x = data && data.hotels && data.hotels[0];
+                _hotelCache[pid] = x ? { name: x.name || '', photo: x.imageUrl ? String(x.imageUrl).replace('square240','square60') : '' } : false;
+              }).catch(function(){ _hotelCache[pid] = false; }).then(later);
+            } else if (h){ s.hotelName = h.name; s.hotelPhoto = h.photo; }
+          }
+        }
+      }
+      return s;
+    });
+  }
+
+  window.ortResumeEditRefresh = function(calc){
+    if (typeof calc === 'function') _calc = calc;
+    var host = document.getElementById('ortResumeEdit');
+    if (!host || !window.ORTResume || !document.body.classList.contains('view-itin-only')) return;
+    var steps = (window.state && window.state.steps && window.state.steps.length) ? window.state.steps : ((typeof state !== 'undefined' && state.steps) || []);
+    ORTResume.mount(host, {
+      mode: 'edit', lang: lang(), stages: buildStages(steps), dep: (window.state && window.state.startDateStr) || '',
+      onNights: function(i, n){ if (typeof setStepNights === 'function') setStepNights(i, n); },
+      onDelete: function(i){
+        var b = document.querySelector('#rows [data-delete="'+i+'"]');
+        if (b) b.click();
+      },
+      onDep: function(v){
+        var d = document.getElementById('rtStartDate');
+        if (d){ d.type = 'date'; d.value = v || ''; d.dispatchEvent(new Event('input', {bubbles:true})); if (!v) d.dispatchEvent(new Event('blur')); return; }
+        try { localStorage.setItem('ort.rtStartDate', v || ''); } catch(e){}
+        if (window.state){ state.startDateStr = v || ''; if (typeof renderRows === 'function') renderRows(); }
+      },
+      onHotel: function(i){ var s = state.steps[i]; if (s && typeof openHotelsModal === 'function') openHotelsModal(s, i); },
+      onBook: function(i){
+        var c = document.querySelector('#rows .bookings-cell[data-step-idx="'+i+'"]');
+        if (c) c.click();
+      }
+    });
+  };
+})();
+</script>
 <!-- ort-page-tracking-v1 -->
 <script>
 (function(){try{
