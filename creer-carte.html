@@ -228,21 +228,71 @@ dialog{border-radius:12px}
   <p class="lead" data-i="lead"></p>
 </section>
 
+<style>
+/* Blocs pliables : on arrive sur une page rangée, chaque bloc s'ouvre d'un clic */
+details.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;min-height:44px;margin:-4px 0}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary h2{margin:0}
+details.fold>summary::after{content:"";flex:0 0 auto;width:9px;height:9px;border-right:2px solid var(--blue);border-bottom:2px solid var(--blue);transform:rotate(45deg);margin:-4px 6px 0 auto;transition:transform .2s}
+details.fold[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
+details.fold[open]>summary{margin-bottom:12px}
+details.fold>summary:focus-visible{outline:2px solid var(--blue);outline-offset:4px;border-radius:6px}
+.fold-t{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
+.fold-t .opt{margin:0}
+.fold-st{font-size:13px;font-weight:600;color:var(--soft);white-space:nowrap}
+.fold-st.ok{color:var(--ok)}
+.fold-st.todo{color:var(--accent-deep)}
+summary .fold-st{margin-left:auto}
+.fold-st:empty{display:none}
+details.fold>summary:has(.fold-st:not(:empty))::after{margin-left:8px}
+/* la place sous la grille pour la barre fixe du bas est maintenant réservée en bas de page (voir plus bas) */
+.grid{padding-bottom:24px!important}
+.steps-in{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+@media (max-width:619px){details.fold>summary h2{font-size:16px}.fold-st{white-space:normal}}
+</style>
 <div class="grid">
   <div>
-    <section class="block hidden" id="mineBlock">
-      <h2 data-i="mine"></h2>
+    <details class="block fold hidden" id="mineBlock">
+      <summary><h2 data-i="mine"></h2><span class="fold-st" id="mineSt"></span></summary>
       <div id="mineList"></div>
-    </section>
+    </details>
 
-    <section class="block startblock" id="startBlock">
-      <h2 data-i="startH"></h2>
+    <details class="block fold startblock" id="startBlock">
+      <summary><h2 data-i="startH"></h2><span class="fold-st" id="startSt"></span></summary>
       <p class="ai-lead" style="margin:0 0 10px"><span data-i="loginNeed"></span> <span id="startAcct"></span></p>
       <label class="chk" style="margin:0"><input type="checkbox" id="cgu"> <span id="cguTxt"></span></label>
-    </section>
+    </details>
 
-    <section class="block" id="pubBlock">
-      <h2 data-i="pubH"></h2>
+
+    <details class="block fold aiblock" id="optAi">
+      <summary><span class="fold-t"><span class="opt"><span data-i="opt"></span> 1</span><h2 data-i="aiH"></h2></span></summary>
+      <p class="ai-lead" data-i="aiLead"></p>
+      <p class="ai-langnote" id="aiLangNote"></p>
+      <p class="ai-step" data-i="ai1"></p>
+      <button class="btn primary aicopy" id="aiCopy" data-i="aiCopy"></button>
+      <p class="ai-step" data-i="ai2"></p>
+      <textarea id="aiIn" class="code" data-ph="aiPastePh"></textarea>
+      <button class="btn primary" id="aiGo" data-i="aiGo" style="margin-top:8px"></button>
+      <span class="prog" id="aiProg"></span>
+    </details>
+
+    <div class="or"><span data-i="orTxt"></span></div>
+    <details class="block fold manual" id="optManual">
+      <summary><span class="fold-t"><span class="opt"><span data-i="opt"></span> 2</span><h2 data-i="manualH"></h2></span><span class="fold-st" id="manualSt"></span></summary>
+      <p class="ai-lead" data-i="manualLead"></p>
+      <div class="field" style="margin-bottom:0">
+        <label for="mapTitle" data-i="mapTitle"></label>
+        <input type="text" id="mapTitle" maxlength="90" data-ph="mapTitlePh">
+      </div>
+      <div class="steps-in">
+        <h2 data-i="stepsH"></h2>
+        <div id="steps"></div>
+        <button class="add" id="addStep" data-i="addStep"></button>
+      </div>
+    </details>
+
+    <details class="block fold" id="pubBlock">
+      <summary><h2 data-i="pubH"></h2></summary>
       <div class="field">
         <label for="wLang" data-i="widgetLang"></label>
         <select id="wLang">
@@ -261,37 +311,7 @@ dialog{border-radius:12px}
       </div>
 
       <button class="btn ghost hidden" id="btnShowCode" style="margin-top:12px" data-i="showCode"></button>
-    </section>
-
-    <section class="block aiblock">
-      <div class="opt"><span data-i="opt"></span> 1</div>
-      <h2 data-i="aiH"></h2>
-      <p class="ai-lead" data-i="aiLead"></p>
-      <p class="ai-langnote" id="aiLangNote"></p>
-      <p class="ai-step" data-i="ai1"></p>
-      <button class="btn primary aicopy" id="aiCopy" data-i="aiCopy"></button>
-      <p class="ai-step" data-i="ai2"></p>
-      <textarea id="aiIn" class="code" data-ph="aiPastePh"></textarea>
-      <button class="btn primary" id="aiGo" data-i="aiGo" style="margin-top:8px"></button>
-      <span class="prog" id="aiProg"></span>
-    </section>
-
-    <div class="or"><span data-i="orTxt"></span></div>
-    <section class="block manual">
-      <div class="opt"><span data-i="opt"></span> 2</div>
-      <h2 data-i="manualH"></h2>
-      <p class="ai-lead" data-i="manualLead"></p>
-      <div class="field" style="margin-bottom:0">
-        <label for="mapTitle" data-i="mapTitle"></label>
-        <input type="text" id="mapTitle" maxlength="90" data-ph="mapTitlePh">
-      </div>
-    </section>
-
-    <section class="block">
-      <h2 data-i="stepsH"></h2>
-      <div id="steps"></div>
-      <button class="add" id="addStep" data-i="addStep"></button>
-    </section>
+    </details>
 
   </div>
 
@@ -1166,7 +1186,7 @@ function updatePubBtn(){var t=state.id?d().update:d().publish;$("#btnPub").textC
 $("#resetFloat").addEventListener("click",function(){$("#btnNew").click();});
 $("#pubFloat").addEventListener("click",function(){
   /* Bouton flottant : publie directement si tout est prêt, sinon amène à la case des conditions */
-  if(placedSteps().length&&fbUser&&!$("#cgu").checked){$("#startBlock").scrollIntoView({behavior:"smooth",block:"center"});$("#cgu").focus();toast(d().needCgu,"err");return;}
+  if(placedSteps().length&&fbUser&&!$("#cgu").checked){$("#startBlock").open=true;$("#startBlock").scrollIntoView({behavior:"smooth",block:"center"});$("#cgu").focus();toast(d().needCgu,"err");return;}
   $("#btnPub").click();
 });
 $("#btnPub").addEventListener("click",function(){
@@ -1813,6 +1833,73 @@ if(MODE==="widget"){
 
 
 
+
+<script>
+/* Blocs pliables de l'éditeur : petit état affiché sur chaque bloc fermé, et ouverture automatique quand il le faut. */
+(function(){
+  var start=document.getElementById("startBlock");if(!start)return;
+  var W={fr:["Prêt","À faire","étape","étapes"],en:["Ready","To do","stop","stops"],es:["Listo","Pendiente","etapa","etapas"],
+         it:["Pronto","Da fare","tappa","tappe"],pt:["Pronto","A fazer","etapa","etapas"],de:["Erledigt","Offen","Etappe","Etappen"],nl:["Klaar","Te doen","etappe","etappes"]};
+  function w(){var l=(document.documentElement.lang||"en").slice(0,2);return W[l]||W.en;}
+  function g(id){return document.getElementById(id);}
+  function paint(){
+    var t=w(), ok=g("cgu")&&g("cgu").checked&&/\u2713/.test((g("startAcct")||{}).textContent||"");
+    var st=g("startSt");if(st){st.textContent=ok?"\u2713 "+t[0]:t[1];st.className="fold-st "+(ok?"ok":"todo");}
+    var m=document.querySelectorAll("#mineList .mine-item").length;if(g("mineSt"))g("mineSt").textContent=m?String(m):"";
+    var n=document.querySelectorAll("#steps .step").length;if(g("manualSt"))g("manualSt").textContent=n?n+" "+(n>1?t[3]:t[2]):"";
+  }
+  var mo=new MutationObserver(paint);
+  ["startAcct","mineList","steps"].forEach(function(id){if(g(id))mo.observe(g(id),{childList:true,subtree:true,characterData:true});});
+  if(g("cgu"))g("cgu").addEventListener("change",paint);
+  new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
+  /* « Modifier » une carte, ou création par l'IA : on ouvre l'option 2 pour voir les étapes */
+  if(g("mineList"))g("mineList").addEventListener("click",function(e){var b=e.target.closest("button");if(b&&b.dataset.a==="edit"&&g("optManual"))g("optManual").open=true;});
+  if(g("aiGo"))g("aiGo").addEventListener("click",function(){if(g("optManual"))g("optManual").open=true;});
+  /* La barre fixe du bas (Réinitialiser / Publier) ne doit pas cacher le pied de page : on réserve sa hauteur en bas de page. */
+  var fb=document.querySelector(".floatbar"),sp=document.querySelector(".seeprev");
+  function room(){var h=fb?fb.offsetHeight:0;if(sp&&getComputedStyle(sp).display!=="none")h+=sp.offsetHeight+12;document.body.style.paddingBottom=(h?h+16:0)+"px";}
+  if(fb&&window.ResizeObserver)new ResizeObserver(room).observe(fb);
+  window.addEventListener("resize",room);room();
+  paint();
+})();
+</script>
+<footer id="footer-legal"></footer>
+<script>
+/* En-tête et pied de page du site (menu, langue, compte / mentions légales, CGU, confidentialité, cookies),
+   comme sur les autres pages. Jamais dans une carte intégrée sur un blog ni dans l'aperçu (?id= ou ?preview=). */
+(function(){
+  if(/[?&](id|preview)=/.test(location.search)){var f=document.getElementById("footer-legal");if(f)f.parentNode.removeChild(f);return;}
+
+  /* Langue : celle de cette page (?lang= puis choix mémorisé) vaut aussi pour l'en-tête et le pied de page. */
+  var L=["fr","en","es","it","pt","de","nl"];
+  var lang=(new URLSearchParams(location.search).get("lang")||"").toLowerCase();
+  try{if(L.indexOf(lang)<0)lang=localStorage.getItem("ort_carte_lang")||"";}catch(e){}
+  if(L.indexOf(lang)<0){lang=(navigator.language||"en").slice(0,2).toLowerCase();if(L.indexOf(lang)<0)lang="en";}
+  try{localStorage.setItem("lang",lang);}catch(e){}
+
+  /* L'ancienne barre de la page est masquée (gardée dans la page car son code s'en sert). */
+  var st=document.createElement("style");st.textContent="header.top{display:none!important}"
+    /* place réservée pour la barre (même hauteur que sur les pages d'itinéraires) : rien ne saute à l'affichage */
+    +"#site-header select,#site-header button{width:auto}"
+    +"#site-header{min-height:69px;background:#113f7a}@media(max-width:900px){#site-header{min-height:57px}}@media(max-width:480px){#site-header{min-height:51px}}";document.head.appendChild(st);
+  var h=document.createElement("header");h.id="site-header";h.className="ort-hdr";
+  document.body.insertBefore(h,document.body.firstChild);
+
+  function add(src){return new Promise(function(ok,ko){var s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=ko;document.body.appendChild(s);});}
+  /* La connexion de l'en-tête a besoin de la configuration Firebase : on attend que la page l'ait chargée. */
+  function config(){
+    /* Page de l'éditeur : elle charge déjà Firebase et sa configuration. Autres pages (conditions...) : on la charge nous-mêmes. */
+    var waitPage=!!document.querySelector('script[src*="firebase-app-compat"]');
+    return new Promise(function(ok){var n=0;(function w(){if(window.__FIREBASE_CONFIG__||!waitPage||n++>80)return ok();setTimeout(w,100);})();})
+    .then(function(){if(!window.__FIREBASE_CONFIG__)return add("/js/ort-config.js").catch(function(){});});}
+  add("/js/ort-i18n-socle.js").then(function(){
+    add("/js/ort-footer.js").catch(function(){});
+    return add("/js/ort-i18n-auth.js").then(config).then(function(){
+      window.ORT_LANGS=L; /* pas d'arabe sur cette page : l'en-tête ne le propose pas (le socle remet les 8 langues, on repasse après) */
+      return add("/js/ort-header.js");});
+  }).catch(function(e){console.warn("[CARTE] en-tête / pied de page :",e);});
+})();
+</script>
 <!-- ort-credits-photos-v1 -->
 <style>#ort-credits{max-width:1100px;margin:24px auto;padding:12px 16px;font:12px/1.5 system-ui,sans-serif;color:#666}#ort-credits h2{font-size:13px;margin:0 0 6px;color:#444}#ort-credits ul{margin:0;padding:0;list-style:none}#ort-credits a{color:#666}.ort-ia-wrap{position:relative}.ort-ia-badge{position:absolute;left:8px;bottom:8px;z-index:5;background:rgba(0,0,0,.65);color:#fff;font:600 11px/1.2 system-ui,sans-serif;padding:3px 7px;border-radius:4px;pointer-events:none}.ort-cr-nom{position:absolute;right:6px;bottom:6px;z-index:5;max-width:70%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;background:rgba(0,0,0,.45);color:#fff;font:10px/1.3 system-ui,sans-serif;padding:2px 6px;border-radius:3px;pointer-events:none}</style>
 <section id="ort-credits" data-lang="fr" hidden><h2>Crédits photos</h2><ul></ul></section>
