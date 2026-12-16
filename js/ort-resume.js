@@ -73,6 +73,9 @@ var CSS = [
 '.ors-book{flex:none;display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:12px;line-height:16px;font-weight:600;padding:5px 9px;margin:0;border:0;border-radius:12px;background:#e3ecf8;color:#113f7a;white-space:nowrap}',
 '.ors-book.zero{background:transparent;color:#3f5170;font-weight:500;padding:5px 2px}',
 'button.ors-book{cursor:pointer;min-height:32px}',
+'.ors-ui .ors-hlink{display:flex;align-items:center;gap:10px;flex:1;min-width:0;min-height:44px;color:#0f2547;text-decoration:none;border-radius:8px}',
+'.ors-ui .ors-hlink:hover .ors-hotel{text-decoration:underline}',
+'.ors-ui .ors-hlink:focus-visible{outline:3px solid #1a5298;outline-offset:2px}',
 '.ors-del{flex:none;width:44px;height:44px;margin:-2px 0;border-radius:8px;border:1px solid #d3dceb;background:#fff;color:#b42318;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}',
 '.ors-del:hover{background:#fdecea}',
 '.ors-end{display:inline-flex;align-items:center;gap:6px;color:#3f5170}',
@@ -341,6 +344,11 @@ function cardHTML(it, mode, L, i, opt){
   } else {
     thumb = '<span class="ors-thumb'+(hasHotel?'':' no')+'">'+inner+'</span>';
   }
+  /* Hôtel cliquable vers le même lien partenaire que la page (hors page détail). */
+  var hotelLabel = '<span class="ors-hotel" title="'+esc(hotelName)+'">'+esc(hotelName)+'</span>';
+  var hotelPart = (!edit && s.hotelUrl && it.night)
+    ? '<a class="ors-hlink" href="'+esc(s.hotelUrl)+'" target="_blank" rel="noopener sponsored">'+thumb+hotelLabel+ic('arrow', 16, 'ors-ic ors-flip')+'</a>'
+    : thumb+hotelLabel;
   var nTxt = it.n === null ? DASH : String(it.n);
   var unit = L.nights(it.n === null ? 2 : it.n);
   var nightsCtl = edit
@@ -352,6 +360,9 @@ function cardHTML(it, mode, L, i, opt){
     ? '<div class="ors-route">'+ic(mode2, 16, 'ors-ic ors-flip')+'<b>'+esc(it.dist)+'</b><span class="ors-dot">·</span><span class="ors-road" title="'+esc(road)+'">'+esc(road)+'</span></div>'
     : (it.last ? '<div class="ors-route"><span class="ors-end">'+ic('flag', 16)+esc(L.end)+'</span></div>'
                : '<div class="ors-route">'+ic(mode2, 16, 'ors-ic ors-flip')+'<b>'+DASH+'</b></div>');
+  /* Réservations et dates : seulement sur la page détail (voyage de la personne).
+     Sur les pages d'itinéraires et l'accueil, il ne peut pas y en avoir (15/12/2026). */
+  var perso = edit;
   var nb = num(s.bookings) || 0;
   var bookInner = ic('ticket', 14)+esc(L.book(String(nb)));
   var book = (edit && opt.onBook)
@@ -361,8 +372,8 @@ function cardHTML(it, mode, L, i, opt){
    + '<div class="ors-head"><span class="ors-day">'+esc(it.dayLabel)+'</span><span class="ors-name" title="'+esc(s.name)+'">'+esc(s.name || DASH)+'</span></div>'
    + '<div class="ors-meta"><span class="ors-rate ors-r'+it.st+'" role="img" aria-label="'+esc(it.rateLabel)+'">'+[0,1,2,3,4].map(function(k){return STAR(k < it.st);}).join('')+'</span><span class="ors-score">'+esc(it.score)+'</span><span class="ors-dot">·</span><span class="ors-vis">'+ic('clock', 14)+esc(it.visit)+'</span></div>'
    + route
-   + '<div class="ors-strip">'+(it.night ? ic('moon', 18) : ic('pin', 18))+nightsCtl+'<span class="ors-dates">'+ic('cal', 16)+esc(it.dates)+'</span></div>'
-   + '<div class="ors-foot">'+thumb+'<span class="ors-hotel" title="'+esc(hotelName)+'">'+esc(hotelName)+'</span>'+book
+   + '<div class="ors-strip">'+(it.night ? ic('moon', 18) : ic('pin', 18))+nightsCtl+(perso ? '<span class="ors-dates">'+ic('cal', 16)+esc(it.dates)+'</span>' : '')+'</div>'
+   + '<div class="ors-foot">'+hotelPart+(perso ? book : '')
    + (edit && opt.onDelete ? '<button class="ors-del" type="button" data-ors-del="'+i+'" aria-label="'+esc(L.del(s.name || ''))+'" title="'+esc(L.del(s.name || ''))+'">'+ic('trash', 18)+'</button>' : '')
    + '</div></div>';
 }
