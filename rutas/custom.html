@@ -414,7 +414,7 @@ body.t30 #textPanel{max-height:var(--ort-rail-height,calc(100vh - var(--hh,70px)
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js" defer></script>
-<script src="/js/ort-routing.js?v=1797514879302" defer></script>
+<script src="/js/ort-routing.js?v=1797668299060" defer></script>
 <script>
 var MP=[];var OP=[];
 var map,mk={},pl,isFs=false;
@@ -765,11 +765,11 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'){if(document
   else document.addEventListener('DOMContentLoaded',function(){var t2=document.getElementById('site-header');if(t2)mo.observe(t2,{childList:true,subtree:true});});
 })();
 </script>
-<script src="/js/ort-config.js?v=1797514879302"></script>
-<script src="/js/ort-i18n-socle.js?v=1797514879302"></script>
-<script src="/js/ort-i18n-auth.js?v=1797514879302"></script>
-<script src="/js/ort-header.js?v=1797514879302"></script>
-<script src="/js/ort-footer.js?v=1797514879302"></script>
+<script src="/js/ort-config.js?v=1797668299060"></script>
+<script src="/js/ort-i18n-socle.js?v=1797668299060"></script>
+<script src="/js/ort-i18n-auth.js?v=1797668299060"></script>
+<script src="/js/ort-header.js?v=1797668299060"></script>
+<script src="/js/ort-footer.js?v=1797668299060"></script>
 <script>
 (function(){
   var langUrls={};
@@ -798,8 +798,8 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'){if(document
   });
 })();
 </script>
-<script src="/js/ort-itin-editor.js?v=1797514879302" defer></script>
-<script src="/js/ort-state-manager.js?v=1797514879302" defer></script>
+<script src="/js/ort-itin-editor.js?v=1797668299060" defer></script>
+<script src="/js/ort-state-manager.js?v=1797668299060" defer></script>
 <script>
 (function(){
   var ITIN_ID='';
@@ -916,6 +916,8 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'){if(document
                   activities.forEach(function(a){
                     var txt=a.text||a;
                     html+='<div class="ai"><p>'+_esc(txt)+'</p>';
+                    if(a.link&&/^https:\/\//.test(String(a.link.url||'')))html+='<p class="ai-link"><a href="'+_esc(a.link.url)+'" target="_blank" rel="noopener">'+_esc(a.link.label||a.link.url)+'</a></p>';
+                    if(a.practical_info&&typeof a.practical_info==='object'){var _pr=Object.keys(a.practical_info).filter(function(k){var v=a.practical_info[k];return v!=null&&String(v).trim()!=='';}).map(function(k){var _k=String(k).replace(/_/g,' ');return '<li><strong>'+_esc(_k.charAt(0).toUpperCase()+_k.slice(1))+':</strong> '+_esc(a.practical_info[k])+'</li>';}).join('');if(_pr)html+='<ul class="ai-pi" style="margin:6px 0 0;padding-left:18px;font-size:.9em;line-height:1.5">'+_pr+'</ul>';}
                     if(a.activity_duration_min)html+='<span class="vd">⏱ '+a.activity_duration_min+' min</span>';
                     html+='</div>';
                   });
